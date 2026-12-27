@@ -271,6 +271,13 @@ private fun SafeGoScreen(activity: MainActivity) {
                     onClick = {
                         if (activity.protectionEnabled) {
                             activity.updateProtectionMode(false)
+                        } else if (!locationPermissionGranted) {
+                            locationLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                             activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
                         ) {
