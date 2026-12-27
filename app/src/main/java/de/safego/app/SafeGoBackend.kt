@@ -18,6 +18,35 @@ object SafeGoBackend {
 
     data class AuthResult(val accessToken: String, val refreshToken: String, val userId: String)
 
+    class SupabaseHttpException(val statusCode: Int, message: String) : IllegalStateException(message)
+
+    /**
+     * Runs one authenticated request, refreshes only on HTTP 401, and retries once.
+     * Rotated tokens are persisted through the encrypted token store.
+     */
+    fun <T> withFreshSession(context: Context, accessToken: String, action: (String) -> T): T {
+        try {
+            return action(accessToken)
+        } catch (error: SupabaseHttpException) {
+            if (error.statusCode != 401) throw error
+            val refreshToken = SafeGoTokenStore.get(context, "supabase_refresh_token")
+                ?: throw IllegalStateException("Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.")
+            val expectedUserId = context.getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+                .getString("supabase_user_id", "").orEmpty()
+            val session = try {
+                refreshSession(refreshToken)
+            } catch (refreshError: Exception) {
+                throw IllegalStateException("Deine Sitzung konnte nicht erneuert werden. Bitte melde dich erneut an.", refreshError)
+            }
+            if (session.userId.isBlank() || (expectedUserId.isNotBlank() && session.userId != expectedUserId)) {
+                throw IllegalStateException("Die erneuerte Sitzung konnte deinem SAFEGO-Konto nicht sicher zugeordnet werden. Bitte melde dich erneut an.")
+            }
+            SafeGoTokenStore.put(context, "supabase_access_token", session.accessToken)
+            SafeGoTokenStore.put(context, "supabase_refresh_token", session.refreshToken)
+            return action(session.accessToken)
+        }
+    }
+
     private fun request(
         method: String,
         path: String,
@@ -46,7 +75,7 @@ object SafeGoBackend {
                         JSONObject(response).optString("message").ifBlank { response }
                     }
                 } catch (_: Exception) { response }
-                throw IllegalStateException(message.ifBlank { "Supabase-Fehler ${connection.responseCode}" })
+                throw SupabaseHttpException(connection.responseCode, message.ifBlank { "Supabase-Fehler ${connection.responseCode}" })
             }
             if (response.isBlank()) return JSONObject()
             return when (val parsed = JSONTokener(response).nextValue()) {
@@ -140,22 +169,8 @@ object SafeGoBackend {
 
     fun getFamilyLocations(token: String): String {
         val query = "select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc"
-        val connection = (URL("$BASE_URL/rest/v1/safego_locations?$query").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15000
-            readTimeout = 15000
-            setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer $token")
-            setRequestProperty("Accept", "application/json")
-        }
-        try {
-            val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
-            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (connection.responseCode !in 200..299) throw IllegalStateException(response)
-            return response
-        } finally {
-            connection.disconnect()
-        }
+        return request("GET", "/rest/v1/safego_locations?$query", accessToken = token)
+            .optJSONArray("raw")?.let { JSONObject().put("raw", it).toString() } ?: JSONObject().put("raw", JSONArray()).toString()
     }
 
     fun getMyEntitlement(token: String): JSONObject {
