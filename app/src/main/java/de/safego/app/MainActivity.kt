@@ -31,6 +31,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -262,6 +266,7 @@ private fun SafeGoScreen(activity: MainActivity) {
             kotlinx.coroutines.delay(1500L)
         }
     }
+    var selectedTab by remember { mutableIntStateOf(0) }
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
     var showSosDialog by remember { mutableStateOf(false) }
@@ -462,12 +467,24 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             )
         }
-        Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
+        Scaffold(
+            containerColor = Navy,
+            bottomBar = {
+                NavigationBar(containerColor = Color(0xFF172844), contentColor = Color.White) {
+                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Filled.Home, contentDescription = null) }, label = { Text("Start") })
+                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Filled.Group, contentDescription = null) }, label = { Text("Familie") })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Filled.Explore, contentDescription = null) }, label = { Text("Unterwegs") })
+                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Filled.MoreHoriz, contentDescription = null) }, label = { Text("Mehr") })
+                }
+            }
+        ) { scaffoldPadding ->
+          Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .padding(scaffoldPadding)
                     .background(Brush.verticalGradient(listOf(Color(0xFF172844), Navy, Color(0xFF0B1220))))
-                    .padding(horizontal = 24.dp, vertical = 28.dp)
+                    .padding(horizontal = 20.dp, vertical = 22.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -481,7 +498,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 }
 
-                Spacer(modifier = Modifier.height(42.dp))
+                Spacer(modifier = Modifier.height(28.dp))
                 Box(
                     modifier = Modifier.background(Color(0xFF1C3454), CircleShape).padding(28.dp),
                     contentAlignment = Alignment.Center
@@ -494,8 +511,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                     )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
-                Text("Schau auf dich.", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                Text("Wir achten mit auf den Weg.", color = Muted, fontSize = 16.sp)
+                Text("Schön, dass du da bist!", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text("Dein Begleiter für unterwegs.", color = Muted, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(30.dp))
 
                 Card(
@@ -536,8 +553,11 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 }
 
+                if (selectedTab == 1) {
                 FamilyLocationSection(activity)
+                }
                 Spacer(modifier = Modifier.height(16.dp))
+                if (selectedTab == 0) {
                 Button(
                     onClick = {
                         if (activity.protectionEnabled) {
@@ -568,6 +588,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                     Text(if (activity.protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+                }
+                if (selectedTab == 3) {
                 OutlinedButton(
                     onClick = {
                         contactDraft = contactNumber
@@ -578,7 +600,9 @@ private fun SafeGoScreen(activity: MainActivity) {
                 ) {
                     Text(if (contactNumber.isBlank()) "Notfallkontakt festlegen" else "Notfallkontakt ändern")
                 }
+                }
                 Spacer(modifier = Modifier.height(10.dp))
+                if (selectedTab == 0) {
                 Button(
                     onClick = { showSosDialog = true },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -587,7 +611,9 @@ private fun SafeGoScreen(activity: MainActivity) {
                 ) {
                     Text("SOS – NOTRUF 112", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 }
+                }
                 Spacer(modifier = Modifier.height(10.dp))
+                if (selectedTab == 2) {
                 OutlinedButton(
                     onClick = { activity.openOverlayPermissionSettings() },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -635,7 +661,9 @@ private fun SafeGoScreen(activity: MainActivity) {
                     lineHeight = 17.sp,
                     modifier = Modifier.fillMaxWidth()
                 )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
+                if (selectedTab == 3) {
                 OutlinedButton(
                     onClick = { activity.openAppSettings() },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -652,6 +680,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                     Text("Warnanzeige testen")
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+                }
+                if (selectedTab == 3) {
                 OutlinedButton(
                     onClick = { showPrivacyDialog = true },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -672,7 +702,9 @@ private fun SafeGoScreen(activity: MainActivity) {
                     "Testversion: SAFEGO prüft experimentell, ob kartierte Straßen in der Nähe liegen. Die Erkennung kann Straßen übersehen oder Fehlalarme auslösen und erkennt keine sichere Gehwegkante. Bitte immer selbst auf den Verkehr achten.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
+                }
             }
+          }
         }
     }
 }
