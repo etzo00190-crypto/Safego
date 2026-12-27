@@ -398,17 +398,9 @@ fun FamilyLocationSection(activity: MainActivity) {
                     enabled = !busy,
                     onClick = {
                         runBackend {
-                            // Always revoke server-side sharing before discarding the session.
-                            // If the access token expired, refresh once and retry the revocation.
-                            try {
-                                SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.stopSharing(freshToken) }
-                            } catch (firstError: Exception) {
-                                val refreshToken = SafeGoTokenStore.get(activity, "supabase_refresh_token")
-                                    ?: throw firstError
-                                val session = SafeGoBackend.refreshSession(refreshToken)
-                                SafeGoTokenStore.put(activity, "supabase_access_token", session.accessToken)
-                                SafeGoTokenStore.put(activity, "supabase_refresh_token", session.refreshToken)
-                                SafeGoBackend.stopSharing(session.accessToken)
+                            // The shared helper refreshes only on HTTP 401 and retries once.
+                            SafeGoBackend.withFreshSession(activity, token) { freshToken ->
+                                SafeGoBackend.stopSharing(freshToken)
                             }
                             prefs.edit()
                                 .remove("supabase_user_id")
