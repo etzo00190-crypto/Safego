@@ -106,7 +106,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
     private fun checkNearbyRoad(location: Location) {
         val now = System.currentTimeMillis()
-        if (!walking || now - lastRoadCheck < 30000L || location.accuracy > 25f) return
+        if (!walking || now - lastRoadCheck < 30000L || location.accuracy > 25f || now - location.time > 30000L) return
         lastRoadCheck = now
         worker.execute {
             try {
