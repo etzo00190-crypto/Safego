@@ -34,9 +34,19 @@ fun FamilyLocationSection(activity: MainActivity) {
     var premiumPeriodEnd by remember { mutableStateOf("") }
     var familySummary by remember { mutableStateOf("Familienverbindung wird geladen …") }
     var familyConnected by remember { mutableStateOf(false) }
+    var transferState by remember { mutableStateOf(prefs.getString("family_connection_state", "idle") ?: "idle") }
+    var lastTransferAt by remember { mutableStateOf(prefs.getLong("family_last_upload_at", 0L)) }
     var showUnlinkDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            transferState = prefs.getString("family_connection_state", "idle") ?: "idle"
+            lastTransferAt = prefs.getLong("family_last_upload_at", 0L)
+            kotlinx.coroutines.delay(2000L)
+        }
+    }
     fun applyFamilyRows(rows: JSONArray) {
         val linked = rows.optJSONObject(0)
         activity.runOnUiThread {
@@ -262,7 +272,45 @@ fun FamilyLocationSection(activity: MainActivity) {
                     ) { Text("Familienstatus aktualisieren") }
                 }
             }
-            Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Text("Standortübertragung", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = when (transferState) {
+                        "connected" -> Color(0xFFE9F8F3)
+                        "lost" -> Color(0xFFFFF0EF)
+                        "connecting" -> Color(0xFFFFF8E8)
+                        else -> Color(0xFFF2F6FC)
+                    }
+                )
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        when {
+                            !sharing -> "Standortfreigabe ausgeschaltet"
+                            transferState == "connected" -> "● Standort wird übertragen"
+                            transferState == "lost" -> "● Verbindung unterbrochen – erneuter Versuch läuft"
+                            transferState == "connecting" -> "● Verbindung wird hergestellt …"
+                            else -> "Standortübertragung wartet auf den Schutzmodus"
+                        },
+                        color = when (transferState) {
+                            "connected" -> Color(0xFF13866F)
+                            "lost" -> Color(0xFFD04444)
+                            "connecting" -> Color(0xFF9A6A00)
+                            else -> Color(0xFF63758D)
+                        },
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    if (lastTransferAt > 0L) {
+                        Text("Letzte erfolgreiche Übertragung: " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(lastTransferAt)), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (transferState == "lost") {
+                        Text("SAFEGO versucht automatisch, die Verbindung wiederherzustellen. Bis dahin wird kein aktueller Standort geteilt.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            Text("Familien-Standort", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             Text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SAFEGO-Konto, aber kein zweites Premium-Abo.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             Text("Premium-Status: $premiumStatus", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
