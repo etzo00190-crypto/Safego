@@ -268,6 +268,7 @@ private val CardWhite = Color(0xFFFFFFFF)
 private fun SafeGoScreen(activity: MainActivity) {
     var gpsUiState by remember { mutableStateOf("inactive") }
     var familySharingUi by remember { mutableStateOf(false) }
+    var emergencyContactUi by remember { mutableStateOf(false) }
     var locationPermissionUi by remember { mutableStateOf(false) }
     var motionPermissionUi by remember { mutableStateOf(false) }
     var notificationPermissionUi by remember { mutableStateOf(false) }
@@ -278,6 +279,7 @@ private fun SafeGoScreen(activity: MainActivity) {
             val prefs = activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
             gpsUiState = prefs.getString("gps_status", "inactive") ?: "inactive"
             familySharingUi = prefs.getBoolean("family_sharing_enabled", false)
+            emergencyContactUi = !prefs.getString("emergency_contact", "").isNullOrBlank()
             locationPermissionUi = activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                 activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             motionPermissionUi = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
@@ -611,6 +613,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                             else -> "Wird mit aktivem Schutzmodus geprüft"
                         }),
                         Triple("Familienfreigabe", familySharingUi, if (familySharingUi) "Freigabe eingeschaltet" else "Nicht eingeschaltet"),
+                        Triple("Notfallkontakt", emergencyContactUi, if (emergencyContactUi) "Telefonnummer hinterlegt" else "Noch keine Nummer hinterlegt"),
                         Triple("Schutzdienst", activity.serviceRunning, if (activity.serviceRunning) "Läuft im Hintergrund" else "Nicht aktiv"),
                         Triple("Bewegungserkennung", motionPermissionUi && activity.stepSensorAvailable, when {
                             !activity.stepSensorAvailable -> "Kein kompatibler Schritt-Sensor"
