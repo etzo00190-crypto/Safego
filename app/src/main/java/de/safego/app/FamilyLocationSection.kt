@@ -24,6 +24,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var token by remember { mutableStateOf(SafeGoTokenStore.get(activity, "supabase_access_token") ?: "") }
     var pairingCode by remember { mutableStateOf("") }
     var redeemCode by remember { mutableStateOf("") }
+    var familyRole by remember { mutableStateOf(prefs.getString("family_role", "") ?: "") }
     var status by remember { mutableStateOf(if (token.isBlank()) "Mit SAFEGO-Konto anmelden oder neues Konto erstellen." else "SAFEGO-Konto ist angemeldet.") }
     var busy by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
@@ -165,6 +166,43 @@ fun FamilyLocationSection(activity: MainActivity) {
         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("Wer richtet SAFEGO ein?", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Text("Wähle aus, welches Gerät du gerade einrichtest. Die Auswahl kannst du später ändern.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        familyRole = "parent"
+                        prefs.edit().putString("family_role", "parent").apply()
+                        pairingCode = ""
+                        redeemCode = ""
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (familyRole == "parent") Color(0xFF2878E8) else Color(0xFFEAF2FF),
+                        contentColor = if (familyRole == "parent") Color.White else Color(0xFF2878E8)
+                    )
+                ) { Text("Elternteil") }
+                Button(
+                    onClick = {
+                        familyRole = "child"
+                        prefs.edit().putString("family_role", "child").apply()
+                        pairingCode = ""
+                        redeemCode = ""
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (familyRole == "child") Color(0xFF2878E8) else Color(0xFFEAF2FF),
+                        contentColor = if (familyRole == "child") Color.White else Color(0xFF2878E8)
+                    )
+                ) { Text("Kind") }
+            }
+            if (familyRole == "parent") {
+                Text("Eltern-Gerät: Erstelle ein Elternkonto. Danach gibst du hier den Verbindungscode vom Kinder-Gerät ein.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            } else if (familyRole == "child") {
+                Text("Kinder-Gerät: Erstelle ein eigenes kostenloses Konto. Danach erzeugst du einen Verbindungscode für dein Elternteil.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text("Wähle Elternteil oder Kind, um die passenden Einrichtungsschritte zu sehen.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            }
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             Text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SAFEGO-Konto, aber kein zweites Premium-Abo.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
@@ -298,38 +336,41 @@ fun FamilyLocationSection(activity: MainActivity) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Premium-Status prüfen") }
-                Button(
-                    enabled = !busy,
-                    onClick = {
-                        runBackend {
-                            val code = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.createPairingCode(freshToken) }
-                            activity.runOnUiThread { pairingCode = code }
-                            "Kopplungscode erstellt. Er ist 10 Minuten gültig. Gib ihn nur dem gewünschten Elternteil."
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Kopplungscode für Eltern erstellen") }
-                if (pairingCode.isNotBlank()) {
-                    Text("Dein Code: $pairingCode", color = Color(0xFF16A98D), style = MaterialTheme.typography.titleLarge)
+                if (familyRole == "child") {
+                    Button(
+                        enabled = !busy,
+                        onClick = {
+                            runBackend {
+                                val code = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.createPairingCode(freshToken) }
+                                activity.runOnUiThread { pairingCode = code }
+                                "Kopplungscode erstellt. Er ist 10 Minuten gültig. Gib ihn nur deinem Elternteil."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Verbindungscode erstellen") }
+                    if (pairingCode.isNotBlank()) {
+                        Text("Code für dein Elternteil: $pairingCode", color = Color(0xFF16A98D), style = MaterialTheme.typography.titleLarge)
+                        Text("Der Code ist 10 Minuten gültig. Teile ihn nur mit deinem Elternteil.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                    }
+                } else if (familyRole == "parent") {
+                    OutlinedTextField(
+                        value = redeemCode, onValueChange = { redeemCode = it.uppercase().take(8) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Verbindungscode vom Kinder-Gerät") }
+                    )
+                    OutlinedButton(
+                        enabled = !busy && redeemCode.length == 8,
+                        onClick = {
+                            runBackend {
+                                if (SafeGoBackend.redeemPairingCode(token, redeemCode)) {
+                                    activity.runOnUiThread { redeemCode = "" }
+                                    "Kind erfolgreich gekoppelt. Du kannst jetzt den freigegebenen Standort abrufen."
+                                } else "Code ungültig, abgelaufen oder bereits verwendet."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Kinderkonto verbinden") }
                 }
-                OutlinedTextField(
-                    value = redeemCode, onValueChange = { redeemCode = it.uppercase().take(8) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Code vom Kinder-Handy") }
-                )
-                OutlinedButton(
-                    enabled = !busy && redeemCode.length == 8,
-                    onClick = {
-                        runBackend {
-                            if (SafeGoBackend.redeemPairingCode(token, redeemCode)) {
-                                activity.runOnUiThread { redeemCode = "" }
-                                "Kind erfolgreich gekoppelt. Du kannst jetzt den freigegebenen Standort abrufen."
-                            } else "Code ungültig, abgelaufen oder bereits verwendet."
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Kind koppeln") }
-
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         enabled = !busy,
