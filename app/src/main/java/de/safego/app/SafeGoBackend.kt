@@ -2,6 +2,8 @@ package de.safego.app
 
 import android.content.Context
 import org.json.JSONObject
+import org.json.JSONArray
+import org.json.JSONTokener
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -46,7 +48,12 @@ object SafeGoBackend {
                 } catch (_: Exception) { response }
                 throw IllegalStateException(message.ifBlank { "Supabase-Fehler ${connection.responseCode}" })
             }
-            return if (response.isBlank()) JSONObject() else JSONObject(response)
+            if (response.isBlank()) return JSONObject()
+            return when (val parsed = JSONTokener(response).nextValue()) {
+                is JSONObject -> parsed
+                is JSONArray -> JSONObject().put("raw", parsed)
+                else -> JSONObject().put("value", parsed)
+            }
         } finally {
             connection.disconnect()
         }
