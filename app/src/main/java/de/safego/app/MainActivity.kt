@@ -2,6 +2,9 @@ package de.safego.app
 
 import android.Manifest
 import android.content.Intent
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
@@ -9,6 +12,7 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Looper
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -79,6 +83,64 @@ class MainActivity : ComponentActivity() {
             stopService(intent)
         }
     }
+
+    @Suppress("DEPRECATION")
+    fun fetchCurrentLocation(onResult: (Location?) -> Unit) {
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        try {
+            val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .filter { manager.isProviderEnabled(it) }
+            if (providers.isEmpty()) {
+                onResult(null)
+                return
+            }
+
+            val lastKnown = providers.mapNotNull { provider ->
+                try { manager.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+            }.maxByOrNull { it.time }
+
+            if (lastKnown != null && System.currentTimeMillis() - lastKnown.time < 120_000L) {
+                onResult(lastKnown)
+                return
+            }
+
+            var delivered = false
+            fun deliver(location: Location?) {
+                if (!delivered && location != null) {
+                    delivered = true
+                    onResult(location)
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                providers.forEach { provider ->
+                    manager.getCurrentLocation(provider, null, mainExecutor) { location ->
+                        deliver(location)
+                    }
+                }
+            } else {
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) {
+                        if (!delivered) {
+                            delivered = true
+                            manager.removeUpdates(this)
+                            onResult(location)
+                        }
+                    }
+                }
+                manager.requestSingleUpdate(providers.first(), listener, Looper.getMainLooper())
+            }
+            postDelayedLocationTimeout(onResult = { if (!delivered) onResult(null) })
+        } catch (_: SecurityException) {
+            onResult(null)
+        } catch (_: IllegalArgumentException) {
+            onResult(null)
+        }
+    }
+
+    private fun postDelayedLocationTimeout(onResult: () -> Unit) {
+        android.os.Handler(Looper.getMainLooper()).postDelayed({ onResult() }, 15_000L)
+    }
 }
 
 private val Navy = Color(0xFF101A2D)
@@ -89,7 +151,7 @@ private val WarningRed = Color(0xFFE5484D)
 
 @Composable
 private fun SafeGoScreen(activity: MainActivity) {
-    var permissionDenied by remember { mutableStateOf(false) }
+    var permissionDenied by remember { mutableStateOf(false) }\n    var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -239,7 +301,19 @@ private fun SafeGoScreen(activity: MainActivity) {
                 OutlinedButton(
                     onClick = {
                         if (locationPermissionGranted) {
-                            Toast.makeText(activity, "Standortberechtigung ist bereits aktiv.", Toast.LENGTH_SHORT).show()
+                            locationStatus = "Standort wird gesucht …"
+                            activity.fetchCurrentLocation { location ->
+                                locationStatus = if (location != null) {
+                                    "Standort gefunden: %.5f, %.5f (Genauigkeit ca. %.0f m)".format(
+                                        java.util.Locale.GERMANY,
+                                        location.latitude,
+                                        location.longitude,
+                                        location.accuracy
+                                    )
+                                } else {
+                                    "Kein Standort gefunden. Bitte GPS/Standort am Handy einschalten und erneut versuchen."
+                                }
+                            }
                         } else {
                             locationLauncher.launch(
                                 arrayOf(
@@ -264,7 +338,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Testversion: Standortfreigabe wird vorbereitet. Eine automatische Straßenwarnung gibt es noch nicht. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
+                    "Testversion: Standortprüfung ist verfügbar. Eine automatische Straßenwarnung gibt es noch nicht. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
             }
