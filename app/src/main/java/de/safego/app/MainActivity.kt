@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         setContent { SafeGoScreen(this) }
     }
 
-    fun setProtectionEnabled(enabled: Boolean) {
+    fun updateProtectionMode(enabled: Boolean) {
         protectionEnabled = enabled
         if (enabled && hasRecognitionPermission()) startStepDetection() else stopStepDetection()
     }
@@ -109,7 +109,7 @@ private fun SafeGoScreen(activity: MainActivity) {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         permissionDenied = !granted
-        if (granted) activity.setProtectionEnabled(true)
+        if (granted) activity.updateProtectionMode(true)
     }
 
     MaterialTheme {
@@ -190,13 +190,13 @@ private fun SafeGoScreen(activity: MainActivity) {
                 Button(
                     onClick = {
                         if (activity.protectionEnabled) {
-                            activity.setProtectionEnabled(false)
+                            activity.updateProtectionMode(false)
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                             activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
                         ) {
                             permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
                         } else {
-                            activity.setProtectionEnabled(true)
+                            activity.updateProtectionMode(true)
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
