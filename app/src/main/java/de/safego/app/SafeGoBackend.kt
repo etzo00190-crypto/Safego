@@ -1,0 +1,122 @@
+package de.safego.app
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+/**
+ * SAFEGO Supabase REST client.
+ * The publishable key is intended for client apps; never put a service-role key here.
+ */
+object SafeGoBackend {
+    const val BASE_URL = "https://vrhcimoskcboptsuuwhl.supabase.co"
+    const val PUBLISHABLE_KEY = "sb_publishable_PyDY0ccgzci1TCrGEChuZw_tNTVdDv9"
+
+    data class AuthResult(val accessToken: String, val refreshToken: String, val userId: String)
+
+    private fun request(
+        method: String,
+        path: String,
+        body: JSONObject? = null,
+        accessToken: String? = null
+    ): JSONObject {
+        val connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Accept", "application/json")
+            if (accessToken != null) setRequestProperty("Authorization", "Bearer $accessToken")
+            if (body != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+            }
+        }
+        try {
+            if (body != null) connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (connection.responseCode !in 200..299) {
+                val message = try {
+                    JSONObject(response).optString("msg").ifBlank {
+                        JSONObject(response).optString("message").ifBlank { response }
+                    }
+                } catch (_: Exception) { response }
+                throw IllegalStateException(message.ifBlank { "Supabase-Fehler ${connection.responseCode}" })
+            }
+            return if (response.isBlank()) JSONObject() else JSONObject(response)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun signUp(email: String, password: String): JSONObject {
+        val body = JSONObject().put("email", email.trim()).put("password", password)
+        return request("POST", "/auth/v1/signup", body)
+    }
+
+    fun signIn(email: String, password: String): AuthResult {
+        val body = JSONObject().put("email", email.trim()).put("password", password)
+        val result = request("POST", "/auth/v1/token?grant_type=password", body)
+        val user = result.optJSONObject("user") ?: throw IllegalStateException("Anmeldedaten konnten nicht gelesen werden.")
+        return AuthResult(
+            result.getString("access_token"),
+            result.optString("refresh_token"),
+            user.getString("id")
+        )
+    }
+
+    fun createPairingCode(token: String): String {
+        val result = request("POST", "/rest/v1/rpc/safego_create_pairing_code", JSONObject(), token)
+        return result.optString("value").ifBlank { result.toString().trim('"') }
+    }
+
+    fun redeemPairingCode(token: String, code: String): Boolean {
+        val result = request(
+            "POST",
+            "/rest/v1/rpc/safego_redeem_pairing_code",
+            JSONObject().put("p_code", code.trim()),
+            token
+        )
+        return result.optBoolean("value", result.toString() == "true")
+    }
+
+    fun updateLocation(token: String, latitude: Double, longitude: Double, accuracy: Float): Boolean {
+        val result = request(
+            "POST",
+            "/rest/v1/rpc/safego_update_location",
+            JSONObject()
+                .put("p_latitude", latitude)
+                .put("p_longitude", longitude)
+                .put("p_accuracy", accuracy.toDouble()),
+            token
+        )
+        return result.optBoolean("value", result.toString() == "true")
+    }
+
+    fun stopSharing(token: String) {
+        request("POST", "/rest/v1/rpc/safego_stop_sharing", JSONObject(), token)
+    }
+
+    fun getFamilyLocations(token: String): String {
+        val query = URLEncoder.encode("select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc", "UTF-8")
+        val connection = (URL("$BASE_URL/rest/v1/safego_locations?$query").openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val stream = if (connection.responseCode in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (connection.responseCode !in 200..299) throw IllegalStateException(response)
+            return response
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
