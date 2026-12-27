@@ -42,6 +42,12 @@ class MainActivity : ComponentActivity() {
         private set
     var overlayPermissionGranted by mutableStateOf(false)
         private set
+    var serviceRunning by mutableStateOf(false)
+        private set
+
+    fun refreshServiceState() {
+        serviceRunning = SafeGoProtectionService.isRunning
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +66,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         overlayPermissionGranted = Settings.canDrawOverlays(this)
+        refreshServiceState()
     }
 
     fun openOverlayPermissionSettings() {
@@ -162,6 +169,12 @@ private val WarningRed = Color(0xFFE5484D)
 
 @Composable
 private fun SafeGoScreen(activity: MainActivity) {
+    LaunchedEffect(Unit) {
+        while (true) {
+            activity.refreshServiceState()
+            kotlinx.coroutines.delay(1500L)
+        }
+    }
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
 
@@ -255,9 +268,12 @@ private fun SafeGoScreen(activity: MainActivity) {
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            if (!activity.protectionEnabled) "Schutzmodus ausgeschaltet"
-                            else "SAFEGO läuft im Hintergrund",
-                            color = if (activity.protectionEnabled) Mint else Color.White,
+                            when {
+                                !activity.protectionEnabled -> "Schutzmodus ausgeschaltet"
+                                activity.serviceRunning -> "SAFEGO-Dienst ist aktiv"
+                                else -> "Schutzmodus ist nicht aktiv"
+                            },
+                            color = if (activity.serviceRunning) Mint else Color.White,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -266,7 +282,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                             when {
                                 !activity.stepSensorAvailable -> "Dieses Gerät meldet keinen kompatiblen Schritt-Sensor."
                                 !activity.protectionEnabled -> "Aktiviere SAFEGO. Die App fragt nach den nötigen Berechtigungen."
-                                else -> "Die Schritterkennung bleibt aktiv, auch wenn du eine andere App öffnest. In der Statusleiste siehst du die SAFEGO-Mitteilung."
+                                !activity.serviceRunning -> "Der Schutzdienst wurde noch nicht bestätigt. Bitte warte kurz oder schalte den Schutzmodus erneut ein."
+                                else -> "Der Hintergrunddienst läuft. Die SAFEGO-Mitteilung sollte in deiner Statusleiste sichtbar sein."
                             },
                             color = Muted, fontSize = 13.sp, lineHeight = 19.sp
                         )
