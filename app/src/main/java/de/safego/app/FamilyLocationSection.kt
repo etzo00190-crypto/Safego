@@ -192,13 +192,14 @@ fun FamilyLocationSection(activity: MainActivity) {
                                         ageSeconds < 3600 -> "vor " + (ageSeconds / 60) + " Minuten"
                                         else -> "vor " + (ageSeconds / 3600) + " Stunden"
                                     }
-                                    val staleWarning = if (ageSeconds > 120) "WARNUNG: Standort möglicherweise veraltet." else "Standortzeit aktuell (unter 2 Minuten)."
-                                    val accuracyLabel = if (accuracy >= 0) " Genauigkeit etwa " + accuracy.toInt() + " m." else ""
+                                    val staleWarning = if (ageSeconds > 120) "Standort möglicherweise veraltet." else "Standort vor weniger als 2 Minuten aktualisiert."
+                                    val accuracyLabel = if (accuracy >= 0) "GPS-Genauigkeit: etwa " + accuracy.toInt() + " m." else "GPS-Genauigkeit unbekannt."
                                     activity.runOnUiThread {
+                                        locations = "Letzter Standort: $lat, $lon\\nAktualisierung: $timeLabel\\n$accuracyLabel\\n$staleWarning"
                                         val map = Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=$lat,$lon"))
                                         activity.startActivity(map)
                                     }
-                                    "Karte geöffnet. Letzte Meldung: " + timeLabel + ". " + staleWarning + accuracyLabel
+                                    "Karte geöffnet. " + staleWarning
                                 }
                             }
                         },
@@ -217,6 +218,13 @@ fun FamilyLocationSection(activity: MainActivity) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Abmelden") }
+            }
+            if (locations.isNotBlank()) {
+                Text(
+                    locations,
+                    color = Color(0xFFFFD18A),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Text(status, color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodySmall)
             Text(
