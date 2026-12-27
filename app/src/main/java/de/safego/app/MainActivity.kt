@@ -604,12 +604,11 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             }
         ) { scaffoldPadding ->
-          Box(modifier = Modifier.fillMaxSize()) {
+          Box(modifier = Modifier.fillMaxSize().padding(scaffoldPadding)) {
           Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(scaffoldPadding)
                     .background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF2F8FF), Color(0xFFEAF5FF))))
                     .padding(horizontal = 20.dp, vertical = 22.dp)
                     .verticalScroll(rememberScrollState()),
