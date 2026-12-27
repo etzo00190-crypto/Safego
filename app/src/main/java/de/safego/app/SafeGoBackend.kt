@@ -156,7 +156,7 @@ object SafeGoBackend {
     ): JSONObject {
         require(token.isNotBlank()) { "Bitte zuerst mit deinem SAFEGO-Konto anmelden." }
         require(purchaseToken.isNotBlank()) { "Google-Play-Kauftoken fehlt." }
-        require(productId == "safego_family_premium_monthly") { "Unbekanntes Premiumprodukt." }
+        require(productId == "safego_family_premium_monthly" || productId == "safego_family_premium_yearly") { "Unbekanntes Premiumprodukt." }
         return request(
             "POST",
             "/functions/v1/verify-google-play",
