@@ -87,6 +87,39 @@ fun FamilyLocationSection(activity: MainActivity) {
         }
     }
 
+    // Load the trusted server entitlement automatically whenever an account is available.
+    // The server RPC also derives expiry from period_ends_at, so stale active flags cannot
+    // keep Google Play Premium enabled after the paid period has ended.
+    LaunchedEffect(token) {
+        if (token.isNotBlank()) {
+            executor.execute {
+                try {
+                    val entitlement = SafeGoBackend.getMyEntitlement(token)
+                    val active = entitlement.optBoolean("premium_family_location", false)
+                    val state = entitlement.optString("subscription_status", "inactive")
+                    val periodEnd = entitlement.optString("period_ends_at")
+                    activity.runOnUiThread {
+                        premiumStatus = when {
+                            active && state == "cancelled" -> "Gekündigt – bis Laufzeitende aktiv"
+                            active && state == "active" -> "Aktiv"
+                            state == "past_due" -> "Zahlung ausstehend"
+                            state == "expired" -> "Abgelaufen"
+                            else -> "Nicht aktiviert"
+                        }
+                        premiumPeriodEnd = periodEnd
+                    }
+                } catch (_: Exception) {
+                    activity.runOnUiThread {
+                        premiumStatus = "Prüfung momentan nicht möglich"
+                    }
+                }
+            }
+        } else {
+            premiumStatus = "Noch nicht geprüft"
+            premiumPeriodEnd = ""
+        }
+    }
+
     fun runBackend(action: () -> String) {
         if (busy) return
         busy = true
