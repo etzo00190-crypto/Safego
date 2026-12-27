@@ -41,8 +41,26 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     @Volatile private var latestLocation: Location? = null
     private var locationStartedAt = 0L
     private var locationWarningShown = false
+    private fun recordSafetyEvent(message: String) {
+        val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+        val old = prefs.getString("safety_events", "") ?: ""
+        val entry = "${System.currentTimeMillis()}|${message.replace("|", " ")}"
+        val updated = (listOf(entry) + old.lines().filter { it.isNotBlank() }).take(8).joinToString("\n")
+        prefs.edit().putString("safety_events", updated).apply()
+    }
+
     private fun setGpsStatus(value: String) {
-        getSharedPreferences("safego_settings", Context.MODE_PRIVATE).edit().putString("gps_status", value).apply()
+        val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+        val previous = prefs.getString("gps_status", "inactive") ?: "inactive"
+        prefs.edit().putString("gps_status", value).apply()
+        if (previous != value) {
+            when (value) {
+                "lost", "disabled" -> recordSafetyEvent("Standortsignal unterbrochen")
+                "stable" -> if (previous == "lost" || previous == "disabled" || previous == "recovering") {
+                    recordSafetyEvent("Standortsignal wieder stabil")
+                }
+            }
+        }
     }
     private var recoveryFixCount = 0
     private var lastRecoveryFixAt = 0L
@@ -250,6 +268,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     mainHandler.removeCallbacks(familyUploadRetry)
                     if (familyConnectionLost) {
                         familyConnectionLost = false
+                        recordSafetyEvent("Familienverbindung wiederhergestellt")
                         updateNotification("Familienverbindung wiederhergestellt – Standort wird übertragen")
                     } else {
                         updateNotification("Standortfreigabe verbunden – Standort wird übertragen")
@@ -259,6 +278,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     prefs.edit().putString("family_connection_state", "lost").apply()
                     if (!familyConnectionLost) {
                         familyConnectionLost = true
+                        recordSafetyEvent("WARNUNG: Familienverbindung unterbrochen")
                         updateNotification("WARNUNG: Familienverbindung unterbrochen – Standort wird nicht übertragen")
                     }
                     mainHandler.removeCallbacks(familyUploadRetry)
@@ -311,6 +331,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                         val checkTime = System.currentTimeMillis()
                         if (checkTime - lastWarning > 60000L && walking && Settings.canDrawOverlays(this)) {
                             lastWarning = checkTime
+                            recordSafetyEvent("Verkehrshinweis: $warning")
                             updateNotification("Verkehrshinweis: $warning")
                             startService(Intent(this, SafeGoWarningOverlayService::class.java).putExtra("warning_message", warning))
                         } else if (walking) {
