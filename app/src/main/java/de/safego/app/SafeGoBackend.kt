@@ -148,4 +148,22 @@ object SafeGoBackend {
         val rows = result.optJSONArray("raw")
         return if (rows != null && rows.length() > 0) rows.getJSONObject(0) else JSONObject()
     }
+
+    fun verifyGooglePlayPurchase(
+        token: String,
+        purchaseToken: String,
+        productId: String
+    ): JSONObject {
+        require(token.isNotBlank()) { "Bitte zuerst mit deinem SAFEGO-Konto anmelden." }
+        require(purchaseToken.isNotBlank()) { "Google-Play-Kauftoken fehlt." }
+        require(productId == "safego_family_premium_monthly") { "Unbekanntes Premiumprodukt." }
+        return request(
+            "POST",
+            "/functions/v1/verify-google-play",
+            JSONObject()
+                .put("purchaseToken", purchaseToken)
+                .put("productId", productId),
+            token
+        )
+    }
 }
