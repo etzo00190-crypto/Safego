@@ -269,6 +269,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     LaunchedEffect(Unit) {
         while (true) {
             activity.refreshServiceState()
+            gpsUiState = activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("gps_status", "inactive") ?: "inactive"
             kotlinx.coroutines.delay(1500L)
         }
     }
@@ -276,6 +277,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     var showPremiumPopup by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
+    var gpsUiState by remember { mutableStateOf("inactive") }
     var showSosDialog by remember { mutableStateOf(false) }
     var showSosAlarmDialog by remember { mutableStateOf(false) }
     var showContactDialog by remember { mutableStateOf(false) }
@@ -645,6 +647,33 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 if (selectedTab == 2) {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Explore, contentDescription = null, tint = when (gpsUiState) { "stable" -> Mint; "disabled", "permission", "lost" -> WarningRed; else -> Blue })
+                            Text("  GPS-Status", color = Ink, fontWeight = FontWeight.Bold)
+                        }
+                        Text(when (gpsUiState) {
+                            "stable" -> "Standortsignal stabil"
+                            "recovering" -> "Standortsignal wird wiederhergestellt …"
+                            "lost" -> "Standortsignal fehlt oder ist zu ungenau"
+                            "disabled" -> "Standort am Handy ist ausgeschaltet"
+                            "permission" -> "Standortberechtigung fehlt"
+                            "waiting" -> "Warte auf ein zuverlässiges GPS-Signal …"
+                            else -> "Schutzmodus starten, um den GPS-Status zu sehen"
+                        }, color = when (gpsUiState) { "stable" -> Mint; "disabled", "permission", "lost" -> WarningRed; else -> Ink }, fontWeight = FontWeight.SemiBold)
+                        Text(when (gpsUiState) {
+                            "stable" -> "SAFEGO erhält aktuell einen ausreichend genauen Standort."
+                            "recovering" -> "Es werden mehrere stabile Standortmeldungen abgewartet. Die Umgebungsprüfung bleibt solange pausiert."
+                            "lost" -> "Die Standortprüfung ist pausiert. Prüfe GPS und Standortberechtigung."
+                            "disabled" -> "Aktiviere den Standortdienst in den Android-Einstellungen."
+                            "permission" -> "Erlaube SAFEGO den Zugriff auf deinen Standort."
+                            "waiting" -> "SAFEGO wartet auf eine aktuelle und ausreichend genaue Position."
+                            else -> "Der GPS-Status wird angezeigt, sobald der Schutzmodus läuft."
+                        }, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = { activity.openOverlayPermissionSettings() },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
