@@ -65,7 +65,13 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             return START_NOT_STICKY
         }
 
-        sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        val registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        isRunning = registered
+        if (!registered) {
+            updateNotification("Schritterkennung konnte nicht gestartet werden")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         startLocationUpdates()
         return START_STICKY
     }
@@ -141,6 +147,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     override fun onDestroy() {
+        isRunning = false
         mainHandler.removeCallbacks(walkingTimeout)
         sensorManager.unregisterListener(this)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
@@ -184,6 +191,10 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     }
 
     companion object {
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
         const val ACTION_STOP = "de.safego.app.STOP_PROTECTION"
         private const val CHANNEL_ID = "safego_protection"
         private const val NOTIFICATION_ID = 1001
