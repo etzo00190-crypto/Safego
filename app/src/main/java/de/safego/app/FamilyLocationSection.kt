@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import org.json.JSONObject
 import org.json.JSONArray
 import java.util.concurrent.Executors
 
@@ -154,7 +153,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                         onClick = {
                             runBackend {
                                 val response = SafeGoBackend.getFamilyLocations(token)
-                                val array = JSONObject(response).optJSONArray("raw") ?: JSONArray()
+                                val array = JSONArray(response)
                                 locations = response
                                 if (array.length() == 0) "Noch kein aktueller Standort freigegeben."
                                 else {
