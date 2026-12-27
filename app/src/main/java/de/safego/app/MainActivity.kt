@@ -141,12 +141,22 @@ class MainActivity : ComponentActivity() {
         startActivity(intent)
     }
 
+    private fun recordSafetyEvent(message: String) {
+        val prefs = getSharedPreferences("safego_settings", MODE_PRIVATE)
+        val current = prefs.getString("safety_events", "").orEmpty()
+        val entry = "${System.currentTimeMillis()}|$message"
+        val updated = (listOf(entry) + current.lines().filter { it.isNotBlank() }).take(8)
+        prefs.edit().putString("safety_events", updated.joinToString("\n")).apply()
+    }
+
     fun openEmergencyDialer() {
         startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
+        recordSafetyEvent("Notrufnummer 112 im Telefonfeld geöffnet")
     }
 
     fun openContactDialer(phone: String) {
         startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(phone)}")))
+        recordSafetyEvent("Anruf beim Notfallkontakt vorbereitet")
     }
 
     fun prepareLocationSms(phone: String, onReady: (Boolean) -> Unit) {
@@ -168,6 +178,7 @@ class MainActivity : ComponentActivity() {
             }
             try {
                 startActivity(intent)
+                recordSafetyEvent("Standort-SMS an Notfallkontakt vorbereitet")
                 onReady(true)
             } catch (_: android.content.ActivityNotFoundException) {
                 Toast.makeText(this, "Keine SMS-App gefunden.", Toast.LENGTH_LONG).show()
