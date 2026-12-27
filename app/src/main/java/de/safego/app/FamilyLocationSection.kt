@@ -31,6 +31,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     var premiumPeriodEnd by remember { mutableStateOf("") }
     var showUnlinkDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
     var billingReady by remember { mutableStateOf(false) }
     val billingRef = remember { mutableStateOf<SafeGoBilling?>(null) }
@@ -384,6 +385,12 @@ fun FamilyLocationSection(activity: MainActivity) {
                 ) { Text("Familienkopplung aufheben") }
                 OutlinedButton(
                     enabled = !busy,
+                    onClick = { showDeleteAccountDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80))
+                ) { Text("SAFEGO-Konto endgültig löschen") }
+                OutlinedButton(
+                    enabled = !busy,
                     onClick = {
                         runBackend {
                             var serverStopped = true
@@ -429,6 +436,52 @@ fun FamilyLocationSection(activity: MainActivity) {
                 color = Color(0xFF9AA9C0), style = MaterialTheme.typography.bodySmall
             )
         }
+    }
+    if (showDeleteAccountDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showDeleteAccountDialog = false },
+            title = { Text("Konto endgültig löschen?") },
+            text = {
+                Text(
+                    "Dein SAFEGO-Konto wird dauerhaft gelöscht. Familienverbindungen und gespeicherte Standortfreigaben werden entfernt; zugehörige Kontodaten werden gelöscht, soweit sie dem Konto zugeordnet sind. Diese Aktion kann nicht rückgängig gemacht werden. Ein Google-Play-Abo wird dadurch NICHT automatisch gekündigt – kündige es vorher separat in Google Play."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        runBackend {
+                            SafeGoBackend.deleteMyAccount(token)
+                            activity.runOnUiThread {
+                                activity.updateProtectionMode(false)
+                                prefs.edit()
+                                    .remove("supabase_user_id")
+                                    .remove("family_email")
+                                    .remove("emergency_contact")
+                                    .putBoolean("family_sharing_enabled", false)
+                                    .apply()
+                                SafeGoTokenStore.remove(activity, "supabase_access_token")
+                                SafeGoTokenStore.remove(activity, "supabase_refresh_token")
+                                token = ""
+                                email = ""
+                                password = ""
+                                sharing = false
+                                pairingCode = ""
+                                redeemCode = ""
+                                locations = ""
+                                premiumStatus = "Noch nicht geprüft"
+                                premiumPeriodEnd = ""
+                            }
+                            "Dein SAFEGO-Konto wurde gelöscht. Du bist abgemeldet."
+                        }
+                    }
+                ) { Text("Endgültig löschen", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) { Text("Abbrechen") }
+            }
+        )
     }
     if (showUnlinkDialog) {
         AlertDialog(
