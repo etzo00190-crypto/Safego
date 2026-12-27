@@ -302,6 +302,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     var showContactDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showImpressumDialog by remember { mutableStateOf(false) }
+    var showClearSafetyEventsDialog by remember { mutableStateOf(false) }
     var contactNumber by remember { mutableStateOf(activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("emergency_contact", "") ?: "") }
     var contactDraft by remember { mutableStateOf(contactNumber) }
 
@@ -411,6 +412,24 @@ private fun SafeGoScreen(activity: MainActivity) {
                 },
                 confirmButton = {
                     TextButton(onClick = { showImpressumDialog = false }) { Text("Schließen") }
+                }
+            )
+        }
+        if (showClearSafetyEventsDialog) {
+            AlertDialog(
+                onDismissRequest = { showClearSafetyEventsDialog = false },
+                title = { Text("Meldungsverlauf löschen?") },
+                text = { Text("Möchtest du alle gespeicherten Sicherheitsmeldungen auf diesem Gerät löschen?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
+                            .edit().remove("safety_events").apply()
+                        recentSafetyEvents = emptyList()
+                        showClearSafetyEventsDialog = false
+                    }) { Text("Löschen", color = WarningRed) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearSafetyEventsDialog = false }) { Text("Abbrechen") }
                 }
             )
         }
@@ -734,6 +753,10 @@ private fun SafeGoScreen(activity: MainActivity) {
                                         }
                                     }
                                 }
+                                TextButton(
+                                    onClick = { showClearSafetyEventsDialog = true },
+                                    modifier = Modifier.align(Alignment.End)
+                                ) { Text("Verlauf löschen", color = WarningRed, fontSize = 12.sp) }
                             }
                         }
                     }
