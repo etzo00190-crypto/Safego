@@ -29,6 +29,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
     var locations by remember { mutableStateOf("") }
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
+    var premiumShared by remember { mutableStateOf(false) }
     var premiumPeriodEnd by remember { mutableStateOf("") }
     var showUnlinkDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
@@ -97,6 +98,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                 try {
                     val entitlement = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyEntitlement(freshToken) }
                     val active = entitlement.optBoolean("premium_family_location", false)
+                    val shared = entitlement.optBoolean("premium_shared_from_parent", false)
                     val state = entitlement.optString("subscription_status", "inactive")
                     val periodEnd = entitlement.optString("period_ends_at")
                     activity.runOnUiThread {
@@ -108,6 +110,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                             else -> "Nicht aktiviert"
                         }
                         premiumPeriodEnd = periodEnd
+                        premiumShared = shared
                     }
                 } catch (_: Exception) {
                     activity.runOnUiThread {
@@ -164,6 +167,7 @@ fun FamilyLocationSection(activity: MainActivity) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
+            Text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SAFEGO-Konto, aber kein zweites Premium-Abo.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             Text("Premium-Status: $premiumStatus", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             if (premiumPeriodEnd.isNotBlank()) {
                 Text("Laufzeitende: $premiumPeriodEnd", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
@@ -181,7 +185,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Abo bei Google Play verwalten oder kündigen") }
             }
-            if (token.isNotBlank()) {
+            if (token.isNotBlank() && !premiumShared) {
                 val accountId = prefs.getString("supabase_user_id", "").orEmpty()
                 Button(
                     enabled = !busy && billingReady && accountId.isNotBlank() &&
@@ -216,8 +220,11 @@ fun FamilyLocationSection(activity: MainActivity) {
                     Text("Google Play-Abos sind derzeit noch nicht eingerichtet. Der Kaufknopf wird erst nach der Play-Store-Einrichtung aktiv.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                 }
             }
+            if (premiumShared) {
+                Text("Family Premium ist über das Elternteil freigeschaltet. Für dieses Kinderkonto ist kein zweites Abo nötig.", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
+            }
             if (token.isBlank()) {
-                Text("Kind und Elternteil benötigen jeweils ein eigenes SAFEGO-Konto.", color = Color(0xFF63758D))
+                Text("Elternteil und Kind benötigen jeweils ein eigenes SAFEGO-Konto. Das Premium-Abo wird nur vom Elternteil bezahlt.", color = Color(0xFF63758D))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -266,6 +273,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                         runBackend {
                             val entitlement = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyEntitlement(freshToken) }
                             val active = entitlement.optBoolean("premium_family_location", false)
+                            val shared = entitlement.optBoolean("premium_shared_from_parent", false)
                             val state = entitlement.optString("subscription_status", "inactive")
                             val periodEnd = entitlement.optString("period_ends_at")
                             activity.runOnUiThread {
@@ -277,8 +285,10 @@ fun FamilyLocationSection(activity: MainActivity) {
                                     else -> "Nicht aktiviert"
                                 }
                                 premiumPeriodEnd = periodEnd
+                                premiumShared = shared
                             }
                             when {
+                                active && (state == "active" || state == "cancelled") && shared -> "Family Premium wird vom verknüpften Elternteil bezahlt. Kein zweites Abo nötig."
                                 active && (state == "active" || state == "cancelled") -> "Premium ist bis zum angezeigten Laufzeitende verfügbar."
                                 state == "past_due" -> "Die Zahlung ist ausstehend. Bitte prüfe dein Google-Play-Abo."
                                 state == "expired" -> "Dein Premium-Abo ist abgelaufen."
@@ -469,6 +479,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                 locations = ""
                                 premiumStatus = "Noch nicht geprüft"
                                 premiumPeriodEnd = ""
+                                premiumShared = false
                             }
                             "Dein SAFEGO-Konto wurde gelöscht. Du bist abgemeldet."
                         }
