@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -163,8 +164,19 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        val openApp = PendingIntent.getActivity(
+            this,
+            1002,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return builder.setContentTitle("SAFEGO").setContentText(message)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock).setOngoing(true).build()
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setContentIntent(openApp)
+            .setOngoing(true)
+            .build()
     }
 
     private fun updateNotification(message: String) {
