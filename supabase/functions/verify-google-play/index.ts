@@ -1,6 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const PRODUCT_ID = "safego_family_premium_monthly";
+const PRODUCT_IDS = new Set([
+  "safego_family_premium_monthly",
+  "safego_family_premium_yearly",
+]);
 const PACKAGE_NAME = "de.safego.app";
 const GOOGLE_SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 
@@ -109,7 +112,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const purchaseToken = typeof body.purchaseToken === "string" ? body.purchaseToken.trim() : "";
     const productId = typeof body.productId === "string" ? body.productId : "";
-    if (!purchaseToken || purchaseToken.length > 4096 || productId !== PRODUCT_ID) {
+    if (!purchaseToken || purchaseToken.length > 4096 || !PRODUCT_IDS.has(productId)) {
       return json({ error: "Kaufdaten ungültig." }, 400);
     }
 
@@ -133,7 +136,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const matchingLine = Array.isArray(subscription.lineItems)
-      ? subscription.lineItems.find((item: { productId?: string }) => item.productId === PRODUCT_ID)
+      ? subscription.lineItems.find((item: { productId?: string }) => item.productId === productId)
       : undefined;
     if (!matchingLine) return json({ error: "Der Kauf gehört nicht zum SAFEGO-Premiumprodukt." }, 400);
 
@@ -159,7 +162,7 @@ Deno.serve(async (req: Request) => {
       premium_family_location: active,
       subscription_status: status,
       billing_provider: "google_play",
-      product_id: PRODUCT_ID,
+      product_id: productId,
       external_subscription_id: tokenHash,
       period_ends_at: hasTime ? new Date(expiryMs).toISOString() : null,
       updated_at: new Date().toISOString(),
