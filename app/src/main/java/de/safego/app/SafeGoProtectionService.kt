@@ -31,7 +31,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     private lateinit var sensorManager: SensorManager
     private lateinit var locationManager: LocationManager
     private var stepSensor: Sensor? = null
-    private var walking = false
+    @Volatile private var walking = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private val walkingTimeout = Runnable {
         walking = false
