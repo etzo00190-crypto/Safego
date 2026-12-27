@@ -3,6 +3,8 @@ package de.safego.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
@@ -33,12 +35,28 @@ class MainActivity : ComponentActivity() {
         private set
     var stepSensorAvailable by mutableStateOf(false)
         private set
+    var overlayPermissionGranted by mutableStateOf(false)
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
         stepSensorAvailable = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) != null
+        overlayPermissionGranted = Settings.canDrawOverlays(this)
         setContent { SafeGoScreen(this) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        overlayPermissionGranted = Settings.canDrawOverlays(this)
+    }
+
+    fun openOverlayPermissionSettings() {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:$packageName")
+        )
+        startActivity(intent)
     }
 
     fun updateProtectionMode(enabled: Boolean) {
@@ -178,6 +196,15 @@ private fun SafeGoScreen(activity: MainActivity) {
                     colors = ButtonDefaults.buttonColors(containerColor = if (activity.protectionEnabled) WarningRed else Blue)
                 ) {
                     Text(if (activity.protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { activity.openOverlayPermissionSettings() },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    enabled = !activity.overlayPermissionGranted,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(if (activity.overlayPermissionGranted) "Einblenden erlaubt" else "Anzeige über anderen Apps erlauben")
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
