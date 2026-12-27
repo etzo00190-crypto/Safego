@@ -652,6 +652,55 @@ private fun SafeGoScreen(activity: MainActivity) {
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Group, contentDescription = null, tint = Mint)
+                                Text("  Dein Notfallkontakt", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            }
+                            if (contactNumber.isBlank()) {
+                                Text("Noch kein Notfallkontakt gespeichert.", color = Muted, fontSize = 13.sp)
+                            } else {
+                                Text(contactNumber, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text("Diese Nummer ist auf diesem Gerät hinterlegt.", color = Muted, fontSize = 12.sp)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Button(
+                                        onClick = { activity.openContactDialer(contactNumber) },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) { Text("Anrufen") }
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (!locationPermissionGranted) {
+                                                locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                                            } else {
+                                                activity.prepareLocationSms(contactNumber) { }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) { Text("Standort-SMS") }
+                                }
+                            }
+                            TextButton(
+                                onClick = {
+                                    contactDraft = contactNumber
+                                    showContactDialog = true
+                                }
+                            ) { Text(if (contactNumber.isBlank()) "Notfallkontakt hinzufügen" else "Nummer ändern") }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
                 if (selectedTab == 1) {
