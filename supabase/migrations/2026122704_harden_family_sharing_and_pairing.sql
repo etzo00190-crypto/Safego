@@ -10,6 +10,13 @@ create table if not exists public.safego_sharing_controls (
 alter table public.safego_sharing_controls enable row level security;
 revoke all on table public.safego_sharing_controls from anon, authenticated;
 
+-- Preserve existing, explicitly enabled family shares during rollout.
+insert into public.safego_sharing_controls (user_id, enabled, updated_at)
+select child_user_id, true, now()
+from public.safego_locations
+where sharing_enabled = true
+on conflict (user_id) do nothing;
+
 create table if not exists public.safego_pairing_attempts (
     user_id uuid primary key references auth.users(id) on delete cascade,
     window_started_at timestamptz not null default now(),
