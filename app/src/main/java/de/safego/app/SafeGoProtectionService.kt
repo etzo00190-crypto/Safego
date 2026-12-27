@@ -64,6 +64,20 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     }
     private var lastRoadCheck = 0L
     private var lastFamilyUploadAt = 0L
+    @Volatile private var familyUploadInProgress = false
+    @Volatile private var familyRetryDelay = 15000L
+    private val familyUploadRetry = object : Runnable {
+        override fun run() {
+            val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("family_sharing_enabled", false)) return
+            val location = latestLocation
+            if (location == null || System.currentTimeMillis() - location.time > 30000L) {
+                mainHandler.postDelayed(this, 10000L)
+                return
+            }
+            uploadFamilyLocation(location)
+        }
+    }
     private var lastWarning = 0L
     private val worker = Executors.newSingleThreadExecutor()
 
@@ -137,26 +151,9 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         latestLocation = location
         val familyPrefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
         val sharingEnabled = familyPrefs.getBoolean("family_sharing_enabled", false)
-        val accessToken = SafeGoTokenStore.get(this, "supabase_access_token")
-        if (sharingEnabled && !accessToken.isNullOrBlank() && now - lastFamilyUploadAt >= 15000L) {
+        if (sharingEnabled && now - lastFamilyUploadAt >= 15000L) {
             lastFamilyUploadAt = now
-            worker.execute {
-                try {
-                    SafeGoBackend.updateLocation(accessToken, location.latitude, location.longitude, location.accuracy)
-                } catch (_: Exception) {
-                    try {
-                        val refreshToken = SafeGoTokenStore.get(this, "supabase_refresh_token")
-                            ?: throw IllegalStateException("Erneute Anmeldung erforderlich")
-                        val session = SafeGoBackend.refreshSession(refreshToken)
-                        SafeGoTokenStore.put(this, "supabase_access_token", session.accessToken)
-                        SafeGoTokenStore.put(this, "supabase_refresh_token", session.refreshToken)
-                        SafeGoBackend.updateLocation(session.accessToken, location.latitude, location.longitude, location.accuracy)
-                        updateNotification("Standortfreigabe verbunden – Anmeldung automatisch erneuert")
-                    } catch (_: Exception) {
-                        updateNotification("Standortfreigabe: Anmeldung oder Verbindung prüfen")
-                    }
-                }
-            }
+            uploadFamilyLocation(location)
         }
         if (locationWarningShown) {
             if (now - lastRecoveryFixAt >= 3000L) {
@@ -202,6 +199,47 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         }
     }
 
+    private fun uploadFamilyLocation(location: Location) {
+        if (familyUploadInProgress) return
+        val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("family_sharing_enabled", false)) return
+        familyUploadInProgress = true
+        worker.execute {
+            var uploaded = false
+            try {
+                var token = SafeGoTokenStore.get(this, "supabase_access_token")
+                    ?: throw IllegalStateException("Erneute Anmeldung erforderlich")
+                try {
+                    SafeGoBackend.updateLocation(token, location.latitude, location.longitude, location.accuracy)
+                } catch (firstError: Exception) {
+                    val refreshToken = SafeGoTokenStore.get(this, "supabase_refresh_token")
+                        ?: throw firstError
+                    val session = SafeGoBackend.refreshSession(refreshToken)
+                    SafeGoTokenStore.put(this, "supabase_access_token", session.accessToken)
+                    SafeGoTokenStore.put(this, "supabase_refresh_token", session.refreshToken)
+                    token = session.accessToken
+                    SafeGoBackend.updateLocation(token, location.latitude, location.longitude, location.accuracy)
+                }
+                uploaded = true
+            } catch (_: Exception) {
+                uploaded = false
+            } finally {
+                familyUploadInProgress = false
+                if (uploaded) {
+                    familyRetryDelay = 15000L
+                    mainHandler.removeCallbacks(familyUploadRetry)
+                    updateNotification("Standortfreigabe verbunden – Standort wird übertragen")
+                } else if (getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+                        .getBoolean("family_sharing_enabled", false)) {
+                    updateNotification("Keine Verbindung – Standortübertragung versucht es automatisch erneut")
+                    mainHandler.removeCallbacks(familyUploadRetry)
+                    mainHandler.postDelayed(familyUploadRetry, familyRetryDelay)
+                    familyRetryDelay = (familyRetryDelay * 2L).coerceAtMost(300000L)
+                }
+            }
+        }
+    }
+
     private fun checkNearbyRoad(location: Location) {
         val now = System.currentTimeMillis()
         if (!walking || now - lastRoadCheck < 30000L || location.accuracy > 25f || now - location.time > 30000L) return
@@ -241,6 +279,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         isRunning = false
         mainHandler.removeCallbacks(walkingTimeout)
         mainHandler.removeCallbacks(locationWatchdog)
+        mainHandler.removeCallbacks(familyUploadRetry)
         sensorManager.unregisterListener(this)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
         worker.shutdownNow()
