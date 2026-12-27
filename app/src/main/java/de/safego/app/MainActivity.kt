@@ -27,6 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -48,9 +52,12 @@ private val Navy = Color(0xFF101A2D)
 private val Blue = Color(0xFF2677F5)
 private val Mint = Color(0xFF52E0B5)
 private val Muted = Color(0xFF9AA9C0)
+private val WarningRed = Color(0xFFE5484D)
 
 @Composable
 private fun SafeGoScreen() {
+    var protectionEnabled by remember { mutableStateOf(false) }
+
     MaterialTheme {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -105,7 +112,7 @@ private fun SafeGoScreen() {
                     Icon(
                         imageVector = Icons.Filled.DirectionsWalk,
                         contentDescription = "Zu Fuß",
-                        tint = Mint,
+                        tint = if (protectionEnabled) Mint else Muted,
                         modifier = Modifier.height(76.dp)
                     )
                 }
@@ -147,10 +154,18 @@ private fun SafeGoScreen() {
                             )
                         }
                         Spacer(modifier = Modifier.height(14.dp))
-                        Text("Noch nicht aktiviert", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (protectionEnabled) "Schutzmodus eingeschaltet" else "Schutzmodus ausgeschaltet",
+                            color = if (protectionEnabled) Mint else Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            "Im nächsten Schritt richten wir die automatische Fußgängererkennung ein.",
+                            if (protectionEnabled)
+                                "SAFEGO ist eingeschaltet. Die automatische Straßenerkennung ist noch nicht eingerichtet."
+                            else
+                                "Schalte SAFEGO ein, wenn du unterwegs bist. Die automatische Fußgängererkennung folgt als nächster Schritt.",
                             color = Muted,
                             fontSize = 13.sp,
                             lineHeight = 19.sp
@@ -161,12 +176,18 @@ private fun SafeGoScreen() {
                 Spacer(modifier = Modifier.weight(1f))
 
                 Button(
-                    onClick = { },
+                    onClick = { protectionEnabled = !protectionEnabled },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Blue)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (protectionEnabled) WarningRed else Blue
+                    )
                 ) {
-                    Text("Bald verfügbar", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
