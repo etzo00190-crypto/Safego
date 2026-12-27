@@ -1,15 +1,12 @@
 package de.safego.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -27,73 +24,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-class MainActivity : ComponentActivity(), SensorEventListener {
-    private lateinit var sensorManager: SensorManager
-    private var stepSensor: Sensor? = null
-    private val handler = Handler(Looper.getMainLooper())
-    private val stopWalkingRunnable = Runnable { walkingDetected = false }
-
+class MainActivity : ComponentActivity() {
     var protectionEnabled by mutableStateOf(false)
-        private set
-    var walkingDetected by mutableStateOf(false)
         private set
     var stepSensorAvailable by mutableStateOf(false)
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
-        stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
-        stepSensorAvailable = stepSensor != null
+        val sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        stepSensorAvailable = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) != null
         setContent { SafeGoScreen(this) }
     }
 
     fun updateProtectionMode(enabled: Boolean) {
         protectionEnabled = enabled
-        if (enabled && hasRecognitionPermission()) startStepDetection() else stopStepDetection()
-    }
-
-    private fun hasRecognitionPermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
-            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
-
-    private fun startStepDetection() {
-        val sensor = stepSensor ?: return
-        if (hasRecognitionPermission()) {
-            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        val intent = Intent(this, SafeGoProtectionService::class.java)
+        if (enabled) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+            else startService(intent)
+        } else {
+            stopService(intent)
         }
     }
-
-    private fun stopStepDetection() {
-        sensorManager.unregisterListener(this)
-        handler.removeCallbacks(stopWalkingRunnable)
-        walkingDetected = false
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (protectionEnabled) startStepDetection()
-    }
-
-    override fun onPause() {
-        stopStepDetection()
-        super.onPause()
-    }
-
-    override fun onSensorChanged(event: SensorEvent?) {
-        if (event?.sensor?.type == Sensor.TYPE_STEP_DETECTOR) {
-            walkingDetected = true
-            handler.removeCallbacks(stopWalkingRunnable)
-            handler.postDelayed(stopWalkingRunnable, 4000L)
-        }
-    }
-
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 }
 
 private val Navy = Color(0xFF101A2D)
@@ -105,11 +62,28 @@ private val WarningRed = Color(0xFFE5484D)
 @Composable
 private fun SafeGoScreen(activity: MainActivity) {
     var permissionDenied by remember { mutableStateOf(false) }
-    val permissionLauncher = rememberLauncherForActivityResult(
+
+    val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         permissionDenied = !granted
         if (granted) activity.updateProtectionMode(true)
+    }
+
+    val recognitionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                activity.updateProtectionMode(true)
+            }
+        } else {
+            permissionDenied = true
+        }
     }
 
     MaterialTheme {
@@ -139,7 +113,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     Icon(
                         Icons.Filled.DirectionsWalk,
                         contentDescription = "Zu Fuß",
-                        tint = if (activity.walkingDetected) Mint else Muted,
+                        tint = if (activity.protectionEnabled) Mint else Muted,
                         modifier = Modifier.height(76.dp)
                     )
                 }
@@ -160,28 +134,24 @@ private fun SafeGoScreen(activity: MainActivity) {
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            when {
-                                !activity.protectionEnabled -> "Schutzmodus ausgeschaltet"
-                                activity.walkingDetected -> "Du bist zu Fuß unterwegs"
-                                else -> "Schutzmodus aktiv – keine Schritte erkannt"
-                            },
-                            color = if (activity.walkingDetected) Mint else Color.White,
+                            if (!activity.protectionEnabled) "Schutzmodus ausgeschaltet"
+                            else "SAFEGO läuft im Hintergrund",
+                            color = if (activity.protectionEnabled) Mint else Color.White,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             when {
-                                !activity.stepSensorAvailable -> "Dieses Gerät meldet keinen kompatiblen Schritt-Sensor. Wir prüfen später eine Alternative."
-                                !activity.protectionEnabled -> "Aktiviere SAFEGO. Beim ersten Start fragen wir nach der Berechtigung für Bewegungserkennung."
-                                activity.walkingDetected -> "Schritte werden erkannt. Bleib aufmerksam und schau weiterhin auf den Verkehr."
-                                else -> "Der Schritt-Sensor wartet auf Bewegung."
+                                !activity.stepSensorAvailable -> "Dieses Gerät meldet keinen kompatiblen Schritt-Sensor."
+                                !activity.protectionEnabled -> "Aktiviere SAFEGO. Die App fragt nach den nötigen Berechtigungen."
+                                else -> "Die Schritterkennung bleibt aktiv, auch wenn du eine andere App öffnest. In der Statusleiste siehst du die SAFEGO-Mitteilung."
                             },
                             color = Muted, fontSize = 13.sp, lineHeight = 19.sp
                         )
                         if (permissionDenied) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Ohne Bewegungsberechtigung kann SAFEGO Schritte nicht erkennen. Du kannst sie in den Android-App-Einstellungen erlauben.", color = Color(0xFFFFB4AB), fontSize = 12.sp)
+                            Text("SAFEGO benötigt die Bewegungs- und Mitteilungsberechtigungen, damit der Hintergrundschutz zuverlässig angezeigt werden kann.", color = Color(0xFFFFB4AB), fontSize = 12.sp)
                         }
                     }
                 }
@@ -194,7 +164,11 @@ private fun SafeGoScreen(activity: MainActivity) {
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
                             activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
                         ) {
-                            permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                            recognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                        } else if (Build.VERSION.SDK_INT >= 33 &&
+                            activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
                             activity.updateProtectionMode(true)
                         }
@@ -207,7 +181,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Hinweis: Die Schritterkennung läuft in dieser Testversion nur, solange SAFEGO geöffnet ist. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
+                    "Testversion: Der Hintergrunddienst erkennt Schritte, warnt aber noch nicht vor Straßen. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
             }
