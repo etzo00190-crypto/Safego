@@ -64,6 +64,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     }
     private var lastRoadCheck = 0L
     private var lastFamilyUploadAt = 0L
+    @Volatile private var familyConnectionLost = false
     @Volatile private var familyUploadInProgress = false
     @Volatile private var familyRetryDelay = 15000L
     private val familyUploadRetry = object : Runnable {
@@ -231,10 +232,18 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 if (uploaded) {
                     familyRetryDelay = 15000L
                     mainHandler.removeCallbacks(familyUploadRetry)
-                    updateNotification("Standortfreigabe verbunden – Standort wird übertragen")
+                    if (familyConnectionLost) {
+                        familyConnectionLost = false
+                        updateNotification("Familienverbindung wiederhergestellt – Standort wird übertragen")
+                    } else {
+                        updateNotification("Standortfreigabe verbunden – Standort wird übertragen")
+                    }
                 } else if (getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
                         .getBoolean("family_sharing_enabled", false)) {
-                    updateNotification("Keine Verbindung – Standortübertragung versucht es automatisch erneut")
+                    if (!familyConnectionLost) {
+                        familyConnectionLost = true
+                        updateNotification("WARNUNG: Familienverbindung unterbrochen – Standort wird nicht übertragen")
+                    }
                     mainHandler.removeCallbacks(familyUploadRetry)
                     mainHandler.postDelayed(familyUploadRetry, familyRetryDelay)
                     familyRetryDelay = (familyRetryDelay * 2L).coerceAtMost(300000L)
@@ -249,7 +258,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         lastRoadCheck = now
         worker.execute {
             try {
-                val query = "[out:json];way(around:15,${location.latitude},${location.longitude})[highway~\"^(motorway|trunk|primary|secondary|tertiary|residential|living_street)$\"];out center;"
+                val query = "[out:json];(way(around:20,${location.latitude},${location.longitude})[highway~\"^(motorway|trunk|primary|secondary|tertiary|residential|living_street)$\"];node(around:25,${location.latitude},${location.longitude})[highway~\"^(traffic_signals|crossing)$\"];);out center;"
                 val encoded = URLEncoder.encode(query, "UTF-8")
                 val connection = (URL("https://overpass-api.de/api/interpreter?data=$encoded").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
@@ -261,13 +270,35 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 connection.disconnect()
                 val elements = JSONObject(body).optJSONArray("elements")
                 if (elements != null && elements.length() > 0) {
-                    val checkTime = System.currentTimeMillis()
-                    if (checkTime - lastWarning > 60000L && walking && Settings.canDrawOverlays(this)) {
-                        lastWarning = checkTime
-                        updateNotification("Achtung: Straße in der Nähe erkannt")
-                        startService(Intent(this, SafeGoWarningOverlayService::class.java))
-                    } else if (walking) {
-                        updateNotification("Straße in der Nähe – bitte aufmerksam bleiben")
+                    var busyRoad = false
+                    var crossingOrSignal = false
+                    var mappedRoad = false
+                    for (i in 0 until elements.length()) {
+                        val item = elements.optJSONObject(i) ?: continue
+                        val tags = item.optJSONObject("tags") ?: continue
+                        val highway = tags.optString("highway")
+                        if (item.optString("type") == "node" && (highway == "crossing" || highway == "traffic_signals")) {
+                            crossingOrSignal = true
+                        } else if (highway.isNotBlank()) {
+                            mappedRoad = true
+                            if (highway in setOf("motorway", "trunk", "primary", "secondary")) busyRoad = true
+                        }
+                    }
+                    val warning = when {
+                        crossingOrSignal -> "Kreuzung oder Querungsstelle in der Nähe – bitte besonders aufmerksam sein."
+                        busyRoad -> "Größere Straße in der Nähe erkannt – bitte auf den Verkehr achten."
+                        mappedRoad -> "Kartierte Straße in der Nähe erkannt – bitte aufmerksam bleiben."
+                        else -> null
+                    }
+                    if (warning != null) {
+                        val checkTime = System.currentTimeMillis()
+                        if (checkTime - lastWarning > 60000L && walking && Settings.canDrawOverlays(this)) {
+                            lastWarning = checkTime
+                            updateNotification("Verkehrshinweis: $warning")
+                            startService(Intent(this, SafeGoWarningOverlayService::class.java).putExtra("warning_message", warning))
+                        } else if (walking) {
+                            updateNotification("Verkehrshinweis: $warning")
+                        }
                     }
                 }
             } catch (_: Exception) {
