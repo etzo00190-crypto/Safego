@@ -398,13 +398,17 @@ fun FamilyLocationSection(activity: MainActivity) {
                     enabled = !busy,
                     onClick = {
                         runBackend {
-                            var serverStopped = true
-                            if (sharing) {
-                                try {
-                                    SafeGoBackend.stopSharing(token)
-                                } catch (_: Exception) {
-                                    serverStopped = false
-                                }
+                            // Always revoke server-side sharing before discarding the session.
+                            // If the access token expired, refresh once and retry the revocation.
+                            try {
+                                SafeGoBackend.stopSharing(token)
+                            } catch (firstError: Exception) {
+                                val refreshToken = SafeGoTokenStore.get(activity, "supabase_refresh_token")
+                                    ?: throw firstError
+                                val session = SafeGoBackend.refreshSession(refreshToken)
+                                SafeGoTokenStore.put(activity, "supabase_access_token", session.accessToken)
+                                SafeGoTokenStore.put(activity, "supabase_refresh_token", session.refreshToken)
+                                SafeGoBackend.stopSharing(session.accessToken)
                             }
                             prefs.edit()
                                 .remove("supabase_user_id")
@@ -418,11 +422,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                 pairingCode = ""
                                 locations = ""
                             }
-                            if (serverStopped) {
-                                "Abgemeldet. Eine aktive Standortfreigabe wurde beendet."
-                            } else {
-                                "Lokal abgemeldet. Die Server-Freigabe konnte wegen fehlender Verbindung nicht bestätigt werden."
-                            }
+                            "Abgemeldet. Die serverseitige Standortfreigabe wurde beendet."
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
