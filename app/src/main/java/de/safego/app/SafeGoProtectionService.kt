@@ -1,25 +1,45 @@
 package de.safego.app
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.Executors
 
-class SafeGoProtectionService : Service(), SensorEventListener {
+class SafeGoProtectionService : Service(), SensorEventListener, LocationListener {
     private lateinit var sensorManager: SensorManager
+    private lateinit var locationManager: LocationManager
     private var stepSensor: Sensor? = null
+    private var walking = false
+    private var latestLocation: Location? = null
+    private var lastRoadCheck = 0L
+    private var lastWarning = 0L
+    private val worker = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
         createNotificationChannel()
     }
@@ -39,12 +59,72 @@ class SafeGoProtectionService : Service(), SensorEventListener {
         }
 
         sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        startLocationUpdates()
         return START_STICKY
+    }
+
+    private fun startLocationUpdates() {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) {
+            updateNotification("Standortberechtigung fehlt – bitte SAFEGO öffnen")
+            return
+        }
+        try {
+            val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .filter { locationManager.isProviderEnabled(it) }
+            providers.forEach { provider ->
+                locationManager.requestLocationUpdates(provider, 5000L, 5f, this, Looper.getMainLooper())
+                locationManager.getLastKnownLocation(provider)?.let { onLocationChanged(it) }
+            }
+            if (providers.isEmpty()) updateNotification("Standort am Handy ist ausgeschaltet")
+        } catch (_: SecurityException) {
+            updateNotification("Standortzugriff nicht möglich")
+        }
+    }
+
+    override fun onLocationChanged(location: Location) {
+        latestLocation = location
+        if (walking) checkNearbyRoad(location)
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type == Sensor.TYPE_STEP_DETECTOR) {
-            updateNotification("Bewegung erkannt – SAFEGO läuft")
+            walking = true
+            updateNotification("Gehen erkannt – SAFEGO prüft die Umgebung")
+            latestLocation?.let { checkNearbyRoad(it) }
+        }
+    }
+
+    private fun checkNearbyRoad(location: Location) {
+        val now = System.currentTimeMillis()
+        if (now - lastRoadCheck < 30000L || location.accuracy > 50f) return
+        lastRoadCheck = now
+        worker.execute {
+            try {
+                val query = "[out:json];way(around:25,${location.latitude},${location.longitude})[highway~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$\"];out center;"
+                val encoded = URLEncoder.encode(query, "UTF-8")
+                val connection = (URL("https://overpass-api.de/api/interpreter?data=$encoded").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    requestMethod = "GET"
+                }
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                connection.disconnect()
+                val elements = JSONObject(body).optJSONArray("elements")
+                if (elements != null && elements.length() > 0) {
+                    val checkTime = System.currentTimeMillis()
+                    if (checkTime - lastWarning > 60000L && walking && Settings.canDrawOverlays(this)) {
+                        lastWarning = checkTime
+                        updateNotification("Achtung: Straße in der Nähe erkannt")
+                        startService(Intent(this, SafeGoWarningOverlayService::class.java))
+                    } else if (walking) {
+                        updateNotification("Straße in der Nähe – bitte aufmerksam bleiben")
+                    }
+                }
+            } catch (_: Exception) {
+                updateNotification("Umgebungsprüfung gerade nicht verfügbar")
+            }
         }
     }
 
@@ -52,6 +132,8 @@ class SafeGoProtectionService : Service(), SensorEventListener {
 
     override fun onDestroy() {
         sensorManager.unregisterListener(this)
+        try { locationManager.removeUpdates(this) } catch (_: Exception) { }
+        worker.shutdownNow()
         super.onDestroy()
     }
 
@@ -59,11 +141,7 @@ class SafeGoProtectionService : Service(), SensorEventListener {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "SAFEGO Schutzmodus",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
+            val channel = NotificationChannel(CHANNEL_ID, "SAFEGO Schutzmodus", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Zeigt an, dass SAFEGO im Hintergrund aktiv ist."
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -71,23 +149,16 @@ class SafeGoProtectionService : Service(), SensorEventListener {
     }
 
     private fun buildNotification(message: String): Notification {
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL_ID)
-        } else {
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID) else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
-        return builder
-            .setContentTitle("SAFEGO")
-            .setContentText(message)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setOngoing(true)
-            .build()
+        return builder.setContentTitle("SAFEGO").setContentText(message)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock).setOngoing(true).build()
     }
 
     private fun updateNotification(message: String) {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(NOTIFICATION_ID, buildNotification(message))
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(message))
     }
 
     companion object {
