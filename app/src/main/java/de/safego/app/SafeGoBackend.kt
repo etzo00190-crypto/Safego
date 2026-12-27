@@ -114,6 +114,16 @@ object SafeGoBackend {
         return result.optBoolean("value", result.toString() == "true")
     }
 
+    fun setSharing(token: String, enabled: Boolean): Boolean {
+        val result = request(
+            "POST",
+            "/rest/v1/rpc/safego_set_sharing",
+            JSONObject().put("p_enabled", enabled),
+            token
+        )
+        return result.optBoolean("value", result.toString() == "true")
+    }
+
     fun stopSharing(token: String) {
         request("POST", "/rest/v1/rpc/safego_stop_sharing", JSONObject(), token)
     }
