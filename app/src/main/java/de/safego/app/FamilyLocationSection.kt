@@ -32,9 +32,42 @@ fun FamilyLocationSection(activity: MainActivity) {
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     var premiumShared by remember { mutableStateOf(false) }
     var premiumPeriodEnd by remember { mutableStateOf("") }
+    var familySummary by remember { mutableStateOf("Familienverbindung wird geladen …") }
+    var familyConnected by remember { mutableStateOf(false) }
     var showUnlinkDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
+    fun applyFamilyRows(rows: JSONArray) {
+        val linked = rows.optJSONObject(0)
+        activity.runOnUiThread {
+            if (linked == null) {
+                familyConnected = false
+                familySummary = "Noch kein Familienmitglied verbunden."
+            } else {
+                familyConnected = true
+                val role = linked.optString("family_role")
+                val counterpart = linked.optString("linked_email").ifBlank { "SAFEGO-Konto" }
+                familySummary = if (role == "parent") {
+                    "Elternteil · Verbundenes Kinderkonto: $counterpart"
+                } else {
+                    "Kind · Verbundenes Elternkonto: $counterpart"
+                }
+            }
+        }
+    }
+
+    fun refreshFamilyOverview(accessToken: String) {
+        if (accessToken.isBlank()) return
+        executor.execute {
+            try {
+                val rows = SafeGoBackend.withFreshSession(activity, accessToken) { freshToken -> SafeGoBackend.getMyFamily(freshToken) }
+                applyFamilyRows(rows)
+            } catch (_: Exception) {
+                activity.runOnUiThread { familySummary = "Familienstatus momentan nicht abrufbar." }
+            }
+        }
+    }
+
     var billingReady by remember { mutableStateOf(false) }
     val billingRef = remember { mutableStateOf<SafeGoBilling?>(null) }
     val billing = remember(activity) {
@@ -95,6 +128,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     // keep Google Play Premium enabled after the paid period has ended.
     LaunchedEffect(token) {
         if (token.isNotBlank()) {
+            refreshFamilyOverview(token)
             executor.execute {
                 try {
                     val entitlement = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyEntitlement(freshToken) }
@@ -202,6 +236,31 @@ fun FamilyLocationSection(activity: MainActivity) {
                 Text("Kinder-Gerät: Erstelle ein eigenes kostenloses Konto. Danach erzeugst du einen Verbindungscode für dein Elternteil.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             } else {
                 Text("Wähle Elternteil oder Kind, um die passenden Einrichtungsschritte zu sehen.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Deine Familie", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = if (familyConnected) Color(0xFFE9F8F3) else Color(0xFFF2F6FC))
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(if (familyConnected) "●" else "○", color = if (familyConnected) Color(0xFF16A98D) else Color(0xFF8A9AB0))
+                        Text(if (familyConnected) "Familienmitglied verbunden" else "Noch nicht verbunden", color = Color(0xFF183153), style = MaterialTheme.typography.titleSmall)
+                    }
+                    Text(familySummary, color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(
+                        enabled = !busy && token.isNotBlank(),
+                        onClick = {
+                            runBackend {
+                                val rows = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyFamily(freshToken) }
+                                applyFamilyRows(rows)
+                                if (rows.length() > 0) "Familienstatus aktualisiert." else "Es ist noch kein Familienmitglied verbunden."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Familienstatus aktualisieren") }
+                }
             }
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
@@ -363,8 +422,10 @@ fun FamilyLocationSection(activity: MainActivity) {
                         onClick = {
                             runBackend {
                                 if (SafeGoBackend.redeemPairingCode(token, redeemCode)) {
+                                    val rows = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyFamily(freshToken) }
                                     activity.runOnUiThread { redeemCode = "" }
-                                    "Kind erfolgreich gekoppelt. Du kannst jetzt den freigegebenen Standort abrufen."
+                                    applyFamilyRows(rows)
+                                    "Kind erfolgreich gekoppelt. Die Familienübersicht wurde aktualisiert."
                                 } else "Code ungültig, abgelaufen oder bereits verwendet."
                             }
                         },
@@ -547,6 +608,8 @@ fun FamilyLocationSection(activity: MainActivity) {
                             activity.runOnUiThread {
                                 locations = ""
                                 pairingCode = ""
+                                familyConnected = false
+                                familySummary = "Noch kein Familienmitglied verbunden."
                             }
                             if (removed) "Familienkopplung wurde aufgehoben."
                             else "Es wurde keine aktive Familienkopplung gefunden."
