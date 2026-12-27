@@ -137,4 +137,10 @@ object SafeGoBackend {
             connection.disconnect()
         }
     }
+
+    fun getMyEntitlement(token: String): JSONObject {
+        val result = request("POST", "/rest/v1/rpc/safego_get_my_entitlement", JSONObject(), token)
+        val rows = result.optJSONArray("raw")
+        return if (rows != null && rows.length() > 0) rows.getJSONObject(0) else JSONObject()
+    }
 }
