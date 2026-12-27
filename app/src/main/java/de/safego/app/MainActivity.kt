@@ -23,6 +23,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -253,11 +255,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val Navy = Color(0xFF101A2D)
-private val Blue = Color(0xFF2677F5)
-private val Mint = Color(0xFF52E0B5)
-private val Muted = Color(0xFF9AA9C0)
+private val Navy = Color(0xFFF3F8FF)
+private val Blue = Color(0xFF2878E8)
+private val Mint = Color(0xFF16B99A)
+private val Muted = Color(0xFF63758D)
 private val WarningRed = Color(0xFFE5484D)
+private val Ink = Color(0xFF183153)
+private val SoftBlue = Color(0xFFEAF3FF)
+private val CardWhite = Color(0xFFFFFFFF)
 
 @Composable
 private fun SafeGoScreen(activity: MainActivity) {
@@ -321,7 +326,7 @@ private fun SafeGoScreen(activity: MainActivity) {
         }
     }
 
-    MaterialTheme {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Blue, secondary = Mint, background = Navy, surface = CardWhite, onPrimary = Color.White, onSecondary = Color.White, onBackground = Ink, onSurface = Ink, error = WarningRed)) {
         if (showPrivacyDialog) {
             AlertDialog(
                 onDismissRequest = { showPrivacyDialog = false },
@@ -495,7 +500,7 @@ private fun SafeGoScreen(activity: MainActivity) {
         Scaffold(
             containerColor = Navy,
             bottomBar = {
-                NavigationBar(containerColor = Color(0xFF172844), contentColor = Color.White) {
+                NavigationBar(containerColor = Color.White, contentColor = Ink, tonalElevation = 10.dp) {
                     NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Filled.Home, contentDescription = null) }, label = { Text("Start") })
                     NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Filled.Group, contentDescription = null) }, label = { Text("Familie") })
                     NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Filled.Explore, contentDescription = null) }, label = { Text("Unterwegs") })
@@ -509,47 +514,45 @@ private fun SafeGoScreen(activity: MainActivity) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(scaffoldPadding)
-                    .background(Brush.verticalGradient(listOf(Color(0xFF172844), Navy, Color(0xFF0B1220))))
+                    .background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF2F8FF), Color(0xFFEAF5FF))))
                     .padding(horizontal = 20.dp, vertical = 22.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.background(Blue, RoundedCornerShape(14.dp)).padding(10.dp)) {
-                        Icon(Icons.Filled.Shield, contentDescription = null, tint = Color.White)
-                    }
+                    Image(painter = painterResource(id = R.drawable.safego_logo), contentDescription = "SAFEGO Logo", modifier = Modifier.size(58.dp))
                     Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text("SAFEGO", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                        Text("DEIN BEGLEITER UNTERWEGS", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
+                        Text("SAFEGO", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                        Text("SICHER UNTERWEGS. ZUSAMMEN.", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(28.dp))
                 Box(
-                    modifier = Modifier.background(Color(0xFF1C3454), CircleShape).padding(28.dp),
+                    modifier = Modifier.background(SoftBlue, CircleShape).padding(28.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Filled.DirectionsWalk,
                         contentDescription = "Zu Fuß",
-                        tint = if (activity.protectionEnabled) Mint else Muted,
+                        tint = if (activity.protectionEnabled) Mint else Blue,
                         modifier = Modifier.height(76.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
-                Text("Schön, dass du da bist!", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text("Schön, dass du da bist!", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 Text("Dein Begleiter für unterwegs.", color = Muted, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(30.dp))
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2B43))
+                    colors = CardDefaults.cardColors(containerColor = CardWhite)
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Shield, contentDescription = null, tint = Mint)
-                            Text("  Sicherheitsstatus", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Filled.Shield, contentDescription = null, tint = Blue)
+                            Text("  Sicherheitsstatus", color = Ink, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
@@ -558,7 +561,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                                 activity.serviceRunning -> "SAFEGO-Dienst ist aktiv"
                                 else -> "Schutzmodus ist nicht aktiv"
                             },
-                            color = if (activity.serviceRunning) Mint else Color.White,
+                            color = if (activity.serviceRunning) Mint else Ink,
                             fontSize = 19.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -736,7 +739,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                   .align(Alignment.CenterEnd)
                   .padding(top = 90.dp)
                   .clickable { showPremiumPopup = true },
-              color = Color(0xFF245C88),
+              color = Color(0xFF2878E8),
               shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp),
               shadowElevation = 8.dp
           ) {
