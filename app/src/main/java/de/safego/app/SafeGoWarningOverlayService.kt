@@ -94,8 +94,10 @@ class SafeGoWarningOverlayService : Service() {
             textSize = 25f
             gravity = Gravity.CENTER
         }
+        val warningText = intent?.getStringExtra("warning_message")
+            ?: "Kartierte Straße in der Nähe erkannt. Bitte aufmerksam bleiben."
         val message = TextView(this).apply {
-            text = "Straße in der Nähe erkannt. Bitte stehen bleiben und aufmerksam umsehen."
+            text = warningText
             setTextColor(Color.WHITE)
             textSize = 17f
             gravity = Gravity.CENTER
