@@ -268,6 +268,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     var showSosAlarmDialog by remember { mutableStateOf(false) }
     var showContactDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showImpressumDialog by remember { mutableStateOf(false) }
     var contactNumber by remember { mutableStateOf(activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("emergency_contact", "") ?: "") }
     var contactDraft by remember { mutableStateOf(contactNumber) }
 
@@ -345,6 +346,38 @@ private fun SafeGoScreen(activity: MainActivity) {
                 },
                 confirmButton = {
                     TextButton(onClick = { showPrivacyDialog = false }) { Text("Schließen") }
+                }
+            )
+        }
+        if (showImpressumDialog) {
+            AlertDialog(
+                onDismissRequest = { showImpressumDialog = false },
+                title = { Text("Impressum – SAFEGO") },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            "Vorläufige Anbieterinformationen",
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Angaben gemäß § 5 DDG")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Anbieter / verantwortliche Stelle: [Name oder Unternehmen]")
+                        Text("Anschrift: [Vollständige ladungsfähige Anschrift]")
+                        Text("Kontakt: [E-Mail-Adresse]")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Weitere Angaben, soweit gesetzlich erforderlich (zum Beispiel Vertretungsberechtigte, Register und Umsatzsteuer-ID): [Vor Veröffentlichung ergänzen]")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Diese Angaben sind Platzhalter und kein vollständiges Impressum. Vor Veröffentlichung müssen die tatsächlichen Anbieterangaben eingetragen und rechtlich geprüft werden.")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showImpressumDialog = false }) { Text("Schließen") }
                 }
             )
         }
@@ -625,6 +658,14 @@ private fun SafeGoScreen(activity: MainActivity) {
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Datenschutz")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { showImpressumDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text("Impressum")
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
