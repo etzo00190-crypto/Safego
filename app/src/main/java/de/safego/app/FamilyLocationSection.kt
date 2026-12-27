@@ -19,7 +19,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     val prefs = activity.getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
     var email by remember { mutableStateOf(prefs.getString("family_email", "") ?: "") }
     var password by remember { mutableStateOf("") }
-    var token by remember { mutableStateOf(prefs.getString("supabase_access_token", "") ?: "") }
+    var token by remember { mutableStateOf(SafeGoTokenStore.get(activity, "supabase_access_token") ?: "") }
     var pairingCode by remember { mutableStateOf("") }
     var redeemCode by remember { mutableStateOf("") }
     var status by remember { mutableStateOf(if (token.isBlank()) "Mit SAFEGO-Konto anmelden oder neues Konto erstellen." else "SAFEGO-Konto ist angemeldet.") }
@@ -83,10 +83,10 @@ fun FamilyLocationSection(activity: MainActivity) {
                                 val session = SafeGoBackend.signIn(email, password)
                                 prefs.edit()
                                     .putString("family_email", email.trim())
-                                    .putString("supabase_access_token", session.accessToken)
-                                    .putString("supabase_refresh_token", session.refreshToken)
-                                    .putString("supabase_user_id", session.userId)
+                                     .putString("supabase_user_id", session.userId)
                                     .apply()
+                                SafeGoTokenStore.put(activity, "supabase_access_token", session.accessToken)
+                                SafeGoTokenStore.put(activity, "supabase_refresh_token", session.refreshToken)
                                 token = session.accessToken
                                 "Angemeldet. Dieses Konto kann jetzt koppeln oder einen Standort freigeben."
                             }
@@ -174,8 +174,9 @@ fun FamilyLocationSection(activity: MainActivity) {
                 }
                 OutlinedButton(
                     onClick = {
-                        prefs.edit().remove("supabase_access_token").remove("supabase_refresh_token")
-                            .remove("supabase_user_id").putBoolean("family_sharing_enabled", false).apply()
+                        prefs.edit().remove("supabase_user_id").putBoolean("family_sharing_enabled", false).apply()
+                        SafeGoTokenStore.remove(activity, "supabase_access_token")
+                        SafeGoTokenStore.remove(activity, "supabase_refresh_token")
                         token = ""
                         sharing = false
                         pairingCode = ""
