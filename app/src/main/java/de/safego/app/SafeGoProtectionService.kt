@@ -209,7 +209,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             try {
                 var token = SafeGoTokenStore.get(this, "supabase_access_token")
                     ?: throw IllegalStateException("Erneute Anmeldung erforderlich")
-                try {
+                val uploadSucceeded = try {
                     SafeGoBackend.updateLocation(token, location.latitude, location.longitude, location.accuracy)
                 } catch (firstError: Exception) {
                     val refreshToken = SafeGoTokenStore.get(this, "supabase_refresh_token")
@@ -219,6 +219,9 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     SafeGoTokenStore.put(this, "supabase_refresh_token", session.refreshToken)
                     token = session.accessToken
                     SafeGoBackend.updateLocation(token, location.latitude, location.longitude, location.accuracy)
+                }
+                if (!uploadSucceeded) {
+                    throw IllegalStateException("Standortfreigabe serverseitig deaktiviert")
                 }
                 uploaded = true
             } catch (_: Exception) {
