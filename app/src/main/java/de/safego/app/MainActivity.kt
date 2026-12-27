@@ -85,6 +85,10 @@ class MainActivity : ComponentActivity() {
     fun openEmergencyDialer() {
         startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
     }
+
+    fun openContactDialer(phone: String) {
+        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(phone)}")))
+    }
     fun testWarningOverlay() {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "Bitte zuerst das Einblenden über anderen Apps erlauben.", Toast.LENGTH_LONG).show()
@@ -182,6 +186,9 @@ private fun SafeGoScreen(activity: MainActivity) {
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
     var showSosDialog by remember { mutableStateOf(false) }
+    var showContactDialog by remember { mutableStateOf(false) }
+    var contactNumber by remember { mutableStateOf(activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("emergency_contact", "") ?: "") }
+    var contactDraft by remember { mutableStateOf(contactNumber) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -226,16 +233,54 @@ private fun SafeGoScreen(activity: MainActivity) {
     }
 
     MaterialTheme {
+        if (showContactDialog) {
+            AlertDialog(
+                onDismissRequest = { showContactDialog = false },
+                title = { Text("Notfallkontakt") },
+                text = {
+                    Column {
+                        Text("Telefonnummer mit Vorwahl eingeben, zum Beispiel +49 …")
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = contactDraft,
+                            onValueChange = { contactDraft = it },
+                            singleLine = true,
+                            label = { Text("Telefonnummer") },
+                            placeholder = { Text("+49 123 456789") }
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        contactNumber = contactDraft.trim()
+                        activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
+                            .edit().putString("emergency_contact", contactNumber).apply()
+                        showContactDialog = false
+                    }, enabled = contactDraft.trim().isNotEmpty()) { Text("Speichern") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showContactDialog = false }) { Text("Abbrechen") }
+                }
+            )
+        }
         if (showSosDialog) {
             AlertDialog(
                 onDismissRequest = { showSosDialog = false },
                 title = { Text("Notruf 112") },
-                text = { Text("Bei akuter Gefahr kannst du jetzt den Notruf wählen. SAFEGO öffnet dafür die Telefon-App. Der Anruf wird erst gestartet, wenn du dort selbst auf Anrufen tippst.") },
+                text = { Text("Bei akuter Gefahr wähle 112. Du kannst auch deinen gespeicherten Notfallkontakt anrufen. SAFEGO öffnet jeweils die Telefon-App; du bestätigst den Anruf dort selbst.") },
                 confirmButton = {
-                    TextButton(onClick = {
-                        showSosDialog = false
-                        activity.openEmergencyDialer()
-                    }) { Text("112 wählen") }
+                    Column(horizontalAlignment = Alignment.End) {
+                        TextButton(onClick = {
+                            showSosDialog = false
+                            activity.openEmergencyDialer()
+                        }) { Text("112 wählen") }
+                        if (contactNumber.isNotBlank()) {
+                            TextButton(onClick = {
+                                showSosDialog = false
+                                activity.openContactDialer(contactNumber)
+                            }) { Text("Notfallkontakt anrufen") }
+                        }
+                    }
                 },
                 dismissButton = {
                     TextButton(onClick = { showSosDialog = false }) { Text("Abbrechen") }
@@ -344,6 +389,17 @@ private fun SafeGoScreen(activity: MainActivity) {
                     colors = ButtonDefaults.buttonColors(containerColor = if (activity.protectionEnabled) WarningRed else Blue)
                 ) {
                     Text(if (activity.protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = {
+                        contactDraft = contactNumber
+                        showContactDialog = true
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(if (contactNumber.isBlank()) "Notfallkontakt festlegen" else "Notfallkontakt ändern")
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
