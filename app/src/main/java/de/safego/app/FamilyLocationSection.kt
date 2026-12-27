@@ -334,9 +334,14 @@ fun FamilyLocationSection(activity: MainActivity) {
                                     "Standortfreigabe beendet."
                                 }
                             } else {
-                                prefs.edit().putBoolean("family_sharing_enabled", true).apply()
-                                sharing = true
-                                status = "Standortfreigabe eingeschaltet. SAFEGO muss im Schutzmodus aktiv bleiben."
+                                runBackend {
+                                    if (!SafeGoBackend.setSharing(token, true)) {
+                                        throw IllegalStateException("Der Server konnte die Standortfreigabe nicht aktivieren.")
+                                    }
+                                    prefs.edit().putBoolean("family_sharing_enabled", true).apply()
+                                    activity.runOnUiThread { sharing = true }
+                                    "Standortfreigabe eingeschaltet. SAFEGO muss im Schutzmodus aktiv bleiben."
+                                }
                             }
                         },
                         modifier = Modifier.weight(1f)
