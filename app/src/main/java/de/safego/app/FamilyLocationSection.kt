@@ -29,6 +29,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
     var locations by remember { mutableStateOf("") }
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
+    var showUnlinkDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
 
     DisposableEffect(Unit) {
@@ -230,6 +231,12 @@ fun FamilyLocationSection(activity: MainActivity) {
                 }
                 OutlinedButton(
                     enabled = !busy,
+                    onClick = { showUnlinkDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80))
+                ) { Text("Familienkopplung aufheben") }
+                OutlinedButton(
+                    enabled = !busy,
                     onClick = {
                         runBackend {
                             var serverStopped = true
@@ -275,5 +282,32 @@ fun FamilyLocationSection(activity: MainActivity) {
                 color = Color(0xFF9AA9C0), style = MaterialTheme.typography.bodySmall
             )
         }
+    }
+    if (showUnlinkDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showUnlinkDialog = false },
+            title = { Text("Familienkopplung aufheben?") },
+            text = { Text("Alle Familienverbindungen dieses Kontos werden getrennt. Das andere Konto kann deinen Standort danach nicht mehr über diese Kopplung abrufen. Diese Aktion kann nicht rückgängig gemacht werden.") },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy,
+                    onClick = {
+                        showUnlinkDialog = false
+                        runBackend {
+                            val removed = SafeGoBackend.unlinkFamily(token)
+                            activity.runOnUiThread {
+                                locations = ""
+                                pairingCode = ""
+                            }
+                            if (removed) "Familienkopplung wurde aufgehoben."
+                            else "Es wurde keine aktive Familienkopplung gefunden."
+                        }
+                    }
+                ) { Text("Aufheben", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnlinkDialog = false }) { Text("Abbrechen") }
+            }
+        )
     }
 }
