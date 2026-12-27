@@ -32,6 +32,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var showUnlinkDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
     var billingReady by remember { mutableStateOf(false) }
+    val billingRef = remember { mutableStateOf<SafeGoBilling?>(null) }
     val billing = remember(activity) {
         SafeGoBilling(
             context = activity,
@@ -47,7 +48,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                 premiumStatus = "Aktiv"
                                 status = "Kauf erfolgreich geprüft. SAFEGO Family Premium ist aktiv."
                             }
-                            billing.acknowledgeVerifiedPurchase(purchaseToken) { acknowledged ->
+                            billingRef.value?.acknowledgeVerifiedPurchase(purchaseToken) { acknowledged ->
                                 activity.runOnUiThread {
                                     if (!acknowledged) status = "Premium ist geprüft und aktiv. Google Play bestätigt die Zahlung noch."
                                 }
@@ -68,7 +69,7 @@ fun FamilyLocationSection(activity: MainActivity) {
             onStatus = { message ->
                 activity.runOnUiThread { status = message }
             }
-        )
+        ).also { billingRef.value = it }
     }
 
     DisposableEffect(billing) {
