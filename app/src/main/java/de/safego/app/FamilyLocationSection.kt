@@ -159,14 +159,14 @@ fun FamilyLocationSection(activity: MainActivity) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2B43))
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
-            Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodyMedium)
-            Text("Premium-Status: $premiumStatus", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
+            Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
+            Text("Premium-Status: $premiumStatus", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             if (premiumPeriodEnd.isNotBlank()) {
-                Text("Laufzeitende: $premiumPeriodEnd", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
+                Text("Laufzeitende: $premiumPeriodEnd", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             }
             if (token.isNotBlank()) {
                 OutlinedButton(
@@ -213,11 +213,11 @@ fun FamilyLocationSection(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Käufe wiederherstellen") }
                 if (!billingReady) {
-                    Text("Google Play-Abos sind derzeit noch nicht eingerichtet. Der Kaufknopf wird erst nach der Play-Store-Einrichtung aktiv.", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
+                    Text("Google Play-Abos sind derzeit noch nicht eingerichtet. Der Kaufknopf wird erst nach der Play-Store-Einrichtung aktiv.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                 }
             }
             if (token.isBlank()) {
-                Text("Kind und Elternteil benötigen jeweils ein eigenes SAFEGO-Konto.", color = Color(0xFFB7C5D8))
+                Text("Kind und Elternteil benötigen jeweils ein eigenes SAFEGO-Konto.", color = Color(0xFF63758D))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -259,7 +259,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     ) { Text("Anmelden") }
                 }
             } else {
-                Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFFB7C5D8))
+                Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFF63758D))
                 OutlinedButton(
                     enabled = !busy,
                     onClick = {
@@ -300,7 +300,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Kopplungscode für Eltern erstellen") }
                 if (pairingCode.isNotBlank()) {
-                    Text("Dein Code: $pairingCode", color = Color(0xFF52E0B5), style = MaterialTheme.typography.titleLarge)
+                    Text("Dein Code: $pairingCode", color = Color(0xFF16A98D), style = MaterialTheme.typography.titleLarge)
                 }
                 OutlinedTextField(
                     value = redeemCode, onValueChange = { redeemCode = it.uppercase().take(8) },
@@ -423,14 +423,14 @@ fun FamilyLocationSection(activity: MainActivity) {
             if (locations.isNotBlank()) {
                 Text(
                     locations,
-                    color = Color(0xFFFFD18A),
+                    color = Color(0xFF2878E8),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Text(status, color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodySmall)
+            Text(status, color = Color(0xFF16A98D), style = MaterialTheme.typography.bodySmall)
             Text(
                 "Standort wird nur nach bewusster Freigabe geteilt. Die Freigabe ist sichtbar und kann hier beendet werden. Bei fehlendem Netz oder GPS kann der angezeigte Standort veraltet sein.",
-                color = Color(0xFF9AA9C0), style = MaterialTheme.typography.bodySmall
+                color = Color(0xFF71829A), style = MaterialTheme.typography.bodySmall
             )
         }
     }
