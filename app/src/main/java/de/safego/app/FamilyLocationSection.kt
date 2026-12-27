@@ -41,7 +41,7 @@ fun FamilyLocationSection(activity: MainActivity) {
             onPurchaseForVerification = { purchaseToken, productId ->
                 executor.execute {
                     try {
-                        val result = SafeGoBackend.verifyGooglePlayPurchase(token, purchaseToken, productId)
+                        val result = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.verifyGooglePlayPurchase(freshToken, purchaseToken, productId) }
                         val verified = result.optBoolean("verified", false)
                         val premium = result.optBoolean("premiumFamilyLocation", false)
                         val state = result.optString("subscriptionStatus", "inactive")
@@ -95,7 +95,7 @@ fun FamilyLocationSection(activity: MainActivity) {
         if (token.isNotBlank()) {
             executor.execute {
                 try {
-                    val entitlement = SafeGoBackend.getMyEntitlement(token)
+                    val entitlement = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyEntitlement(freshToken) }
                     val active = entitlement.optBoolean("premium_family_location", false)
                     val state = entitlement.optString("subscription_status", "inactive")
                     val periodEnd = entitlement.optString("period_ends_at")
@@ -140,7 +140,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                 var serverStopped = true
                 if (token.isNotBlank()) {
                     try {
-                        SafeGoBackend.stopSharing(token)
+                        SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.stopSharing(freshToken) }
                     } catch (_: Exception) {
                         serverStopped = false
                     }
@@ -264,7 +264,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     enabled = !busy,
                     onClick = {
                         runBackend {
-                            val entitlement = SafeGoBackend.getMyEntitlement(token)
+                            val entitlement = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyEntitlement(freshToken) }
                             val active = entitlement.optBoolean("premium_family_location", false)
                             val state = entitlement.optString("subscription_status", "inactive")
                             val periodEnd = entitlement.optString("period_ends_at")
@@ -292,7 +292,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     enabled = !busy,
                     onClick = {
                         runBackend {
-                            val code = SafeGoBackend.createPairingCode(token)
+                            val code = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.createPairingCode(freshToken) }
                             activity.runOnUiThread { pairingCode = code }
                             "Kopplungscode erstellt. Er ist 10 Minuten gültig. Gib ihn nur dem gewünschten Elternteil."
                         }
@@ -328,7 +328,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                 status = "Bitte zuerst den SAFEGO-Schutzmodus einschalten. Die Standortfreigabe wird dann sichtbar im Hintergrund aktualisiert."
                             } else if (sharing) {
                                 runBackend {
-                                    SafeGoBackend.stopSharing(token)
+                                    SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.stopSharing(freshToken) }
                                     prefs.edit().putBoolean("family_sharing_enabled", false).apply()
                                     activity.runOnUiThread { sharing = false }
                                     "Standortfreigabe beendet."
@@ -350,7 +350,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                         enabled = !busy,
                         onClick = {
                             runBackend {
-                                val response = SafeGoBackend.getFamilyLocations(token)
+                                val response = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getFamilyLocations(freshToken) }
                                 val array = JSONObject(response).optJSONArray("raw") ?: JSONArray()
                                 if (array.length() == 0) "Noch kein Standort freigegeben. Das Kinder-Handy muss die Freigabe einschalten und SAFEGO im Schutzmodus aktiv lassen."
                                 else {
@@ -401,7 +401,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                             // Always revoke server-side sharing before discarding the session.
                             // If the access token expired, refresh once and retry the revocation.
                             try {
-                                SafeGoBackend.stopSharing(token)
+                                SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.stopSharing(freshToken) }
                             } catch (firstError: Exception) {
                                 val refreshToken = SafeGoTokenStore.get(activity, "supabase_refresh_token")
                                     ?: throw firstError
@@ -457,7 +457,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     onClick = {
                         showDeleteAccountDialog = false
                         runBackend {
-                            SafeGoBackend.deleteMyAccount(token)
+                            SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.deleteMyAccount(freshToken) }
                             activity.runOnUiThread {
                                 activity.updateProtectionMode(false)
                                 prefs.edit()
@@ -499,7 +499,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     onClick = {
                         showUnlinkDialog = false
                         runBackend {
-                            val removed = SafeGoBackend.unlinkFamily(token)
+                            val removed = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.unlinkFamily(freshToken) }
                             activity.runOnUiThread {
                                 locations = ""
                                 pairingCode = ""
