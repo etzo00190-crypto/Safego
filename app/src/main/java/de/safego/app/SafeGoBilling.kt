@@ -24,11 +24,15 @@ class SafeGoBilling(
     private val onStatus: (String) -> Unit
 ) {
     companion object {
-        const val PRODUCT_ID = "safego_family_premium_monthly"
+        const val MONTHLY_PRODUCT_ID = "safego_family_premium_monthly"
+        const val YEARLY_PRODUCT_ID = "safego_family_premium_yearly"
+        val PRODUCT_IDS = listOf(MONTHLY_PRODUCT_ID, YEARLY_PRODUCT_ID)
     }
 
     private val appContext = context.applicationContext
-    private var productDetails: ProductDetails? = null
+    private val productDetails = mutableMapOf<String, ProductDetails>()
+
+    fun isProductAvailable(productId: String): Boolean = productDetails.containsKey(productId)
 
     private val billingClient = BillingClient.newBuilder(appContext)
         .setListener { result, purchases ->
@@ -63,29 +67,37 @@ class SafeGoBilling(
     }
 
     private fun queryProduct(onReady: (Boolean) -> Unit) {
-        val product = QueryProductDetailsParams.Product.newBuilder()
-            .setProductId(PRODUCT_ID)
-            .setProductType(BillingClient.ProductType.SUBS)
-            .build()
+        val products = PRODUCT_IDS.map { productId ->
+            QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(productId)
+                .setProductType(BillingClient.ProductType.SUBS)
+                .build()
+        }
         val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(listOf(product))
+            .setProductList(products)
             .build()
         billingClient.queryProductDetailsAsync(params) { result, queryResult ->
-            productDetails = queryResult.firstOrNull()
-            if (result.responseCode == BillingClient.BillingResponseCode.OK && productDetails != null) {
+            productDetails.clear()
+            queryResult.forEach { details -> productDetails[details.productId] = details }
+            if (result.responseCode == BillingClient.BillingResponseCode.OK && productDetails.isNotEmpty()) {
                 onReady(true)
             } else {
-                onStatus("Das SAFEGO-Premium-Abo ist in Google Play noch nicht eingerichtet.")
+                onStatus("SAFEGO-Premium-Abos sind in Google Play noch nicht eingerichtet.")
                 onReady(false)
             }
         }
     }
 
-    fun launchPurchase(activity: Activity, obfuscatedAccountId: String) {
-        val details = productDetails
+    fun launchPurchase(activity: Activity, obfuscatedAccountId: String, productId: String) {
+        if (productId !in PRODUCT_IDS) {
+            onStatus("Unbekanntes SAFEGO-Premiumprodukt.")
+            return
+        }
+        val details = productDetails[productId]
         if (!billingClient.isReady || details == null) {
             connect { ready ->
-                if (ready) launchPurchase(activity, obfuscatedAccountId)
+                if (ready && isProductAvailable(productId)) launchPurchase(activity, obfuscatedAccountId, productId)
+                else if (ready) onStatus("Dieses SAFEGO-Abo ist in Google Play noch nicht eingerichtet.")
             }
             return
         }
@@ -130,8 +142,8 @@ class SafeGoBilling(
             }
             return
         }
-        if (PRODUCT_ID in purchase.products) {
-            onPurchaseForVerification(purchase.purchaseToken, PRODUCT_ID)
+        purchase.products.firstOrNull { it in PRODUCT_IDS }?.let { productId ->
+            onPurchaseForVerification(purchase.purchaseToken, productId)
         }
     }
 
