@@ -143,15 +143,15 @@ Deno.serve(async (req: Request) => {
     const expiryMs = matchingLine.expiryTime ? Date.parse(matchingLine.expiryTime) : 0;
     const state = subscription.subscriptionState;
     const hasTime = Number.isFinite(expiryMs) && expiryMs > Date.now();
-    const active = hasTime && (
+    const entitled = hasTime && (
       state === "SUBSCRIPTION_STATE_ACTIVE" ||
       state === "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" ||
       state === "SUBSCRIPTION_STATE_CANCELED"
     );
-    const status = active ? "active" :
+    const status = state === "SUBSCRIPTION_STATE_CANCELED" ? "cancelled" :
       state === "SUBSCRIPTION_STATE_EXPIRED" ? "expired" :
       state === "SUBSCRIPTION_STATE_ON_HOLD" ? "past_due" :
-      state === "SUBSCRIPTION_STATE_CANCELED" ? "cancelled" : "inactive";
+      entitled ? "active" : "inactive";
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
     const tokenHash = await sha256Hex(purchaseToken);
     const { error: saveError } = await admin.from("safego_user_entitlements").upsert({
       user_id: userData.user.id,
-      premium_family_location: active,
+      premium_family_location: entitled,
       subscription_status: status,
       billing_provider: "google_play",
       product_id: productId,
@@ -174,7 +174,7 @@ Deno.serve(async (req: Request) => {
 
     return json({
       verified: true,
-      premiumFamilyLocation: active,
+      premiumFamilyLocation: entitled,
       subscriptionStatus: status,
       periodEndsAt: hasTime ? new Date(expiryMs).toISOString() : null,
     });
