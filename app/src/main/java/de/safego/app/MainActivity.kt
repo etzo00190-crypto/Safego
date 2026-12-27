@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("safego_settings", MODE_PRIVATE)
         val current = prefs.getString("safety_events", "").orEmpty()
         val entry = "${System.currentTimeMillis()}|$message"
-        val updated = (listOf(entry) + current.lines().filter { it.isNotBlank() }).take(8)
+        val updated = (listOf(entry) + current.lines().filter { it.isNotBlank() }).take(50)
         prefs.edit().putString("safety_events", updated.joinToString("\n")).apply()
     }
 
