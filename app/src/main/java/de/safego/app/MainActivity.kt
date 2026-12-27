@@ -5,6 +5,11 @@ import android.content.Intent
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
@@ -36,6 +41,51 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
+    private var sosToneGenerator: ToneGenerator? = null
+    private var sosVibrator: Vibrator? = null
+    private val sosHandler = android.os.Handler(Looper.getMainLooper())
+    private val sosToneRunnable = object : Runnable {
+        override fun run() {
+            try { sosToneGenerator?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 1100) } catch (_: Exception) { }
+            sosHandler.postDelayed(this, 1500L)
+        }
+    }
+
+    fun startSosAlarm() {
+        stopSosAlarm()
+        try {
+            sosToneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 100)
+            sosToneRunnable.run()
+        } catch (_: Exception) { }
+        try {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(VIBRATOR_SERVICE) as Vibrator
+            }
+            sosVibrator = vibrator
+            val pattern = longArrayOf(0, 500, 250, 500, 250, 900)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(pattern, 0)
+            }
+        } catch (_: Exception) { }
+    }
+
+    fun stopSosAlarm() {
+        sosHandler.removeCallbacks(sosToneRunnable)
+        try { sosToneGenerator?.stopTone(); sosToneGenerator?.release() } catch (_: Exception) { }
+        sosToneGenerator = null
+        try { sosVibrator?.cancel() } catch (_: Exception) { }
+        sosVibrator = null
+    }
+
+    override fun onDestroy() {
+        stopSosAlarm()
+        super.onDestroy()
+    }
     var protectionEnabled by mutableStateOf(false)
         private set
     var stepSensorAvailable by mutableStateOf(false)
@@ -213,6 +263,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
     var showSosDialog by remember { mutableStateOf(false) }
+    var showSosAlarmDialog by remember { mutableStateOf(false) }
     var showContactDialog by remember { mutableStateOf(false) }
     var contactNumber by remember { mutableStateOf(activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("emergency_contact", "") ?: "") }
     var contactDraft by remember { mutableStateOf(contactNumber) }
@@ -290,6 +341,19 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             )
         }
+        if (showSosAlarmDialog) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("SOS-ALARM AKTIV") },
+                text = { Text("Der Alarmton und die Vibration laufen. Tippe auf „Alarm stoppen“, um beides zu beenden.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        activity.stopSosAlarm()
+                        showSosAlarmDialog = false
+                    }) { Text("Alarm stoppen") }
+                }
+            )
+        }
         if (showSosDialog) {
             AlertDialog(
                 onDismissRequest = { showSosDialog = false },
@@ -297,6 +361,11 @@ private fun SafeGoScreen(activity: MainActivity) {
                 text = { Text("Bei akuter Gefahr wähle 112. Du kannst deinen Notfallkontakt anrufen oder eine SMS mit deinem Standort vorbereiten. SAFEGO öffnet dafür die passende App; du bestätigst Anruf oder Versand selbst.") },
                 confirmButton = {
                     Column(horizontalAlignment = Alignment.End) {
+                        TextButton(onClick = {
+                            showSosDialog = false
+                            activity.startSosAlarm()
+                            showSosAlarmDialog = true
+                        }) { Text("SOS-Alarm starten") }
                         TextButton(onClick = {
                             showSosDialog = false
                             activity.openEmergencyDialer()
