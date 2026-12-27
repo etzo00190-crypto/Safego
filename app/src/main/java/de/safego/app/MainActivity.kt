@@ -24,6 +24,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -267,6 +268,7 @@ private fun SafeGoScreen(activity: MainActivity) {
         }
     }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var showPremiumPopup by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
     var showSosDialog by remember { mutableStateOf(false) }
@@ -467,6 +469,29 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             )
         }
+        if (showPremiumPopup) {
+            AlertDialog(
+                onDismissRequest = { showPremiumPopup = false },
+                title = { Text("SAFEGO Family Premium") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Mehr Möglichkeiten für deine Familie – mit der erweiterten Familien-Standortfreigabe.")
+                        Text("Monatlich: 4,99 €", fontWeight = FontWeight.SemiBold)
+                        Text("Jährlich: 39,99 €", fontWeight = FontWeight.SemiBold)
+                        Text("Das Abo wird über Google Play verwaltet. Die verfügbaren Funktionen und dein Abo-Status findest du im Bereich Familie.")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showPremiumPopup = false
+                        selectedTab = 1
+                    }) { Text("Angebot ansehen") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showPremiumPopup = false }) { Text("Später") }
+                }
+            )
+        }
         Scaffold(
             containerColor = Navy,
             bottomBar = {
@@ -478,6 +503,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             }
         ) { scaffoldPadding ->
+          Box(modifier = Modifier.fillMaxSize()) {
           Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
             Column(
                 modifier = Modifier
@@ -704,6 +730,24 @@ private fun SafeGoScreen(activity: MainActivity) {
                 )
                 }
             }
+          }
+          Surface(
+              modifier = Modifier
+                  .align(Alignment.CenterEnd)
+                  .padding(top = 90.dp)
+                  .clickable { showPremiumPopup = true },
+              color = Color(0xFF245C88),
+              shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp),
+              shadowElevation = 8.dp
+          ) {
+              Column(
+                  modifier = Modifier.padding(horizontal = 9.dp, vertical = 13.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally
+              ) {
+                  Text("✦", color = Color(0xFFFFD76A), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                  Text("PRO", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+              }
+          }
           }
         }
     }
