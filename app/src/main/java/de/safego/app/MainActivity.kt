@@ -9,6 +9,7 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -57,6 +58,15 @@ class MainActivity : ComponentActivity() {
             Uri.parse("package:$packageName")
         )
         startActivity(intent)
+    }
+
+    fun testWarningOverlay() {
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Bitte zuerst das Einblenden über anderen Apps erlauben.", Toast.LENGTH_LONG).show()
+            openOverlayPermissionSettings()
+            return
+        }
+        startService(Intent(this, SafeGoWarningOverlayService::class.java))
     }
 
     fun updateProtectionMode(enabled: Boolean) {
@@ -206,9 +216,17 @@ private fun SafeGoScreen(activity: MainActivity) {
                 ) {
                     Text(if (activity.overlayPermissionGranted) "Einblenden erlaubt" else "Anzeige über anderen Apps erlauben")
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { activity.testWarningOverlay() },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text("Warnanzeige testen")
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Testversion: Der Hintergrunddienst erkennt Schritte, warnt aber noch nicht vor Straßen. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
+                    "Testversion: Die rote Warnanzeige lässt sich manuell testen. Eine automatische Straßenwarnung gibt es noch nicht. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
             }
