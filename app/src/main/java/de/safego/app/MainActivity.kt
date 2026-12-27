@@ -267,6 +267,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     var showSosDialog by remember { mutableStateOf(false) }
     var showSosAlarmDialog by remember { mutableStateOf(false) }
     var showContactDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
     var contactNumber by remember { mutableStateOf(activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("emergency_contact", "") ?: "") }
     var contactDraft by remember { mutableStateOf(contactNumber) }
 
@@ -313,6 +314,40 @@ private fun SafeGoScreen(activity: MainActivity) {
     }
 
     MaterialTheme {
+        if (showPrivacyDialog) {
+            AlertDialog(
+                onDismissRequest = { showPrivacyDialog = false },
+                title = { Text("Datenschutz – SAFEGO") },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            "Vorläufige Datenschutzhinweise",
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("SAFEGO kann je nach Nutzung Standortdaten, Kontodaten und eine freiwillig hinterlegte Notfallkontakt-Telefonnummer verarbeiten.")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Standort: Die Standortfunktion kann die Position des Geräts verwenden, um die experimentelle Prüfung kartierter Straßen in der Nähe zu ermöglichen. Bei aktivierter Familienfreigabe wird der Standort an das verknüpfte Familienkonto übertragen.")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Konto und Familie: Für die Familienfunktionen werden Anmeldedaten und Informationen zur Familienverknüpfung über den SAFEGO-Backenddienst verarbeitet.")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Notfallfunktionen: Die Notfallkontakt-Nummer wird lokal auf dem Gerät gespeichert. Anrufe und SMS werden nur vorbereitet; der Nutzer bestätigt sie selbst.")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Die Straßenerkennung ist experimentell und kann Straßen übersehen oder Fehlalarme auslösen. Sie erkennt keine sichere Gehwegkante.")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Diese Hinweise sind noch nicht die vollständige, veröffentlichungsfertige Datenschutzerklärung. Betreiberangaben, konkrete Speicherfristen, Dienstleister, Hosting-Standorte und Betroffenenrechte müssen vor Veröffentlichung ergänzt und rechtlich geprüft werden.")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showPrivacyDialog = false }) { Text("Schließen") }
+                }
+            )
+        }
         if (showContactDialog) {
             AlertDialog(
                 onDismissRequest = { showContactDialog = false },
@@ -582,6 +617,14 @@ private fun SafeGoScreen(activity: MainActivity) {
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("Warnanzeige testen")
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { showPrivacyDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text("Datenschutz")
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
