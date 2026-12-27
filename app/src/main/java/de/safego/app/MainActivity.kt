@@ -904,7 +904,36 @@ private fun SafeGoScreen(activity: MainActivity) {
                             }
                             Text("Wichtige Funktionen und Berechtigungen auf einen Blick.", color = Muted, fontSize = 12.sp)
                             checkItems.forEach { item ->
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        when (item.first) {
+                                            "GPS / Standort" -> selectedTab = 2
+                                            "Familienfreigabe" -> selectedTab = 1
+                                            "Notfallkontakt" -> {
+                                                contactDraft = contactNumber
+                                                showContactDialog = true
+                                            }
+                                            "Schutzdienst" -> selectedTab = 0
+                                            "Bewegungserkennung" -> {
+                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                                                    activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
+                                                ) recognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                                                else selectedTab = 0
+                                            }
+                                            "Mitteilungen" -> {
+                                                if (Build.VERSION.SDK_INT >= 33 &&
+                                                    activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                                                ) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                                else selectedTab = 0
+                                            }
+                                            "Warnanzeige" -> {
+                                                if (!Settings.canDrawOverlays(activity)) activity.openOverlayPermissionSettings()
+                                                else selectedTab = 3
+                                            }
+                                        }
+                                    }
+                                ) {
                                     Text("●", color = if (item.second) Mint else Color(0xFFE0A12B), fontSize = 15.sp)
                                     Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
                                         Text(item.first, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
