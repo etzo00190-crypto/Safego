@@ -63,6 +63,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         }
     }
     private var lastRoadCheck = 0L
+    private var lastFamilyUploadAt = 0L
     private var lastWarning = 0L
     private val worker = Executors.newSingleThreadExecutor()
 
@@ -134,6 +135,19 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         }
 
         latestLocation = location
+        val familyPrefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+        val sharingEnabled = familyPrefs.getBoolean("family_sharing_enabled", false)
+        val accessToken = familyPrefs.getString("supabase_access_token", null)
+        if (sharingEnabled && !accessToken.isNullOrBlank() && now - lastFamilyUploadAt >= 15000L) {
+            lastFamilyUploadAt = now
+            worker.execute {
+                try {
+                    SafeGoBackend.updateLocation(accessToken, location.latitude, location.longitude, location.accuracy)
+                } catch (_: Exception) {
+                    updateNotification("Standortfreigabe: Verbindung gerade nicht verfügbar")
+                }
+            }
+        }
         if (locationWarningShown) {
             if (now - lastRecoveryFixAt >= 3000L) {
                 recoveryFixCount++
