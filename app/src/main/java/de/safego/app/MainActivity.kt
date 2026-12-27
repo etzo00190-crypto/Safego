@@ -347,7 +347,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Testversion: Standortprüfung ist verfügbar. Eine automatische Straßenwarnung gibt es noch nicht. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
+                    "Testversion: SAFEGO prüft experimentell, ob kartierte Straßen in der Nähe liegen. Die Erkennung kann Straßen übersehen oder Fehlalarme auslösen und erkennt keine sichere Gehwegkante. Bitte immer selbst auf den Verkehr achten.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
             }
