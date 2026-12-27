@@ -81,11 +81,11 @@ class SafeGoBilling(
         }
     }
 
-    fun launchPurchase(activity: Activity) {
+    fun launchPurchase(activity: Activity, obfuscatedAccountId: String) {
         val details = productDetails
         if (!billingClient.isReady || details == null) {
             connect { ready ->
-                if (ready) launchPurchase(activity)
+                if (ready) launchPurchase(activity, obfuscatedAccountId)
             }
             return
         }
@@ -99,6 +99,7 @@ class SafeGoBilling(
             .setOfferToken(offerToken)
             .build()
         val flowParams = BillingFlowParams.newBuilder()
+            .setObfuscatedAccountId(obfuscatedAccountId)
             .setProductDetailsParamsList(listOf(productParams))
             .build()
         val result = billingClient.launchBillingFlow(activity, flowParams)
