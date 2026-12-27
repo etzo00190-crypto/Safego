@@ -98,6 +98,25 @@ private fun SafeGoScreen(activity: MainActivity) {
         if (granted) activity.updateProtectionMode(true)
     }
 
+    var locationPermissionGranted by remember {
+        mutableStateOf(
+            activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        locationPermissionGranted =
+            results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        Toast.makeText(
+            activity,
+            if (locationPermissionGranted) "Standortberechtigung erteilt." else "Standortberechtigung nicht erteilt.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
     val recognitionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -218,6 +237,25 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
+                    onClick = {
+                        if (locationPermissionGranted) {
+                            Toast.makeText(activity, "Standortberechtigung ist bereits aktiv.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            locationLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(if (locationPermissionGranted) "Standort erlaubt" else "Standort erlauben")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
                     onClick = { activity.testWarningOverlay() },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(16.dp)
@@ -226,7 +264,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Testversion: Die rote Warnanzeige lässt sich manuell testen. Eine automatische Straßenwarnung gibt es noch nicht. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
+                    "Testversion: Standortfreigabe wird vorbereitet. Eine automatische Straßenwarnung gibt es noch nicht. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
             }
