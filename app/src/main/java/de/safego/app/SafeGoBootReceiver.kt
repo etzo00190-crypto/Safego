@@ -11,34 +11,60 @@ import android.os.Build
 
 class SafeGoBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
+        val action = intent?.action
+        if (action != Intent.ACTION_BOOT_COMPLETED &&
+            action != Intent.ACTION_MY_PACKAGE_REPLACED
+        ) return
+
         val prefs = context.getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("protection_enabled", false)) return
 
+        val sharingEnabled = prefs.getBoolean("family_sharing_enabled", false)
         val manager = context.getSystemService(NotificationManager::class.java)
         val channelId = "safego_restart"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(channelId, "SAFEGO Neustart", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(
+                    channelId,
+                    "SAFEGO Neustart",
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = "Erinnert daran, SAFEGO nach einem Neustart wieder zu öffnen."
+                }
             )
         }
+
         val openApp = PendingIntent.getActivity(
-            context, 2001, Intent(context, MainActivity::class.java).apply {
+            context,
+            2001,
+            Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
+        val message = if (sharingEnabled) {
+            "Tippe hier, um SAFEGO zu öffnen und den Schutzmodus mit deiner aktiven Standortfreigabe fortzusetzen."
+        } else {
+            "Tippe hier, um SAFEGO zu öffnen und den Schutzmodus fortzusetzen."
+        }
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(context, channelId)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(context)
-        }.setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setContentTitle("SAFEGO wieder einschalten")
-            .setContentText("Tippe hier, um deinen Schutzmodus nach dem Neustart fortzusetzen.")
+        }
+
+        val notification = builder
+            .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+            .setContentTitle("SAFEGO nach Neustart öffnen")
+            .setContentText(message)
+            .setStyle(Notification.BigTextStyle().bigText(message))
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .build()
+
         manager.notify(2001, notification)
     }
 }
