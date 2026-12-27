@@ -108,7 +108,7 @@ object SafeGoBackend {
     }
 
     fun getFamilyLocations(token: String): String {
-        val query = URLEncoder.encode("select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc", "UTF-8")
+        val query = "select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc"
         val connection = (URL("$BASE_URL/rest/v1/safego_locations?$query").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15000
