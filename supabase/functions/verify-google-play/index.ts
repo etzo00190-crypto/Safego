@@ -127,6 +127,11 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Google Play konnte den Kaufbeleg nicht bestätigen." }, 400);
     }
 
+    const linkedAccountId = subscription.externalAccountIdentifiers?.obfuscatedExternalAccountId;
+    if (linkedAccountId !== userData.user.id) {
+      return json({ error: "Dieser Google-Play-Kauf ist nicht mit diesem SAFEGO-Konto verknüpft." }, 403);
+    }
+
     const matchingLine = Array.isArray(subscription.lineItems)
       ? subscription.lineItems.find((item: { productId?: string }) => item.productId === PRODUCT_ID)
       : undefined;
