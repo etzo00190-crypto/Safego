@@ -369,7 +369,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                 Text("Family Premium ist über das Elternteil freigeschaltet. Für dieses Kinderkonto ist kein zweites Abo nötig.", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             }
             if (token.isBlank()) {
-                Text("Elternteil und Kind benötigen jeweils ein eigenes SAFEGO-Konto. Das Premium-Abo wird nur vom Elternteil bezahlt.", color = Color(0xFF63758D))
+                Text("Ein neues SAFEGO-Konto kannst du unten auf der Startseite erstellen. Mit einem bestehenden Konto kannst du dich hier anmelden.", color = Color(0xFF63758D))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -380,36 +380,23 @@ fun FamilyLocationSection(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Passwort") }
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        enabled = !busy && email.contains("@") && password.length >= 6,
-                        onClick = {
-                            runBackend {
-                                SafeGoBackend.signUp(email, password)
-                                prefs.edit().putString("family_email", email.trim()).apply()
-                                "Konto erstellt. Falls Supabase eine E-Mail-Bestätigung verlangt, bestätige zuerst die E-Mail und melde dich danach an."
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Konto erstellen") }
-                    OutlinedButton(
-                        enabled = !busy && email.contains("@") && password.length >= 6,
-                        onClick = {
-                            runBackend {
-                                val session = SafeGoBackend.signIn(email, password)
-                                prefs.edit()
-                                    .putString("family_email", email.trim())
-                                     .putString("supabase_user_id", session.userId)
-                                    .apply()
-                                SafeGoTokenStore.put(activity, "supabase_access_token", session.accessToken)
-                                SafeGoTokenStore.put(activity, "supabase_refresh_token", session.refreshToken)
-                                activity.runOnUiThread { token = session.accessToken }
-                                "Angemeldet. Dieses Konto kann jetzt koppeln oder einen Standort freigeben."
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Anmelden") }
-                }
+                OutlinedButton(
+                    enabled = !busy && email.contains("@") && password.length >= 6,
+                    onClick = {
+                        runBackend {
+                            val session = SafeGoBackend.signIn(email, password)
+                            prefs.edit()
+                                .putString("family_email", email.trim())
+                                .putString("supabase_user_id", session.userId)
+                                .apply()
+                            SafeGoTokenStore.put(activity, "supabase_access_token", session.accessToken)
+                            SafeGoTokenStore.put(activity, "supabase_refresh_token", session.refreshToken)
+                            activity.runOnUiThread { token = session.accessToken }
+                            "Angemeldet. Dieses Konto kann jetzt koppeln oder einen Standort freigeben."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Anmelden") }
             } else {
                 Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFF63758D))
                 OutlinedButton(
