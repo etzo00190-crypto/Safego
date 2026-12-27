@@ -167,6 +167,11 @@ object SafeGoBackend {
         request("POST", "/rest/v1/rpc/safego_delete_my_account", JSONObject(), token)
     }
 
+    fun getMyFamily(token: String): JSONArray {
+        val result = request("POST", "/rest/v1/rpc/safego_get_my_family", JSONObject(), token)
+        return result.optJSONArray("raw") ?: JSONArray()
+    }
+
     fun getFamilyLocations(token: String): String {
         val query = "select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc"
         return request("GET", "/rest/v1/safego_locations?$query", accessToken = token)
