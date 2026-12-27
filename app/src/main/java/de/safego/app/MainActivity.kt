@@ -351,7 +351,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Notfallfunktionen: Die Notfallkontakt-Nummer wird lokal auf dem Gerät gespeichert. Anrufe und SMS werden nur vorbereitet; der Nutzer bestätigt sie selbst.")
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Die Straßenerkennung ist experimentell und kann Straßen übersehen oder Fehlalarme auslösen. Sie erkennt keine sichere Gehwegkante.")
+                        Text("Die Umgebungswarnungen nutzen experimentelle OpenStreetMap-Kartendaten. Sie können Straßen, Kreuzungen oder Querungsstellen übersehen oder Fehlalarme auslösen. Sie messen keinen Live-Verkehr und erkennen keine sichere Gehwegkante. GPS-Ausfall und Unterbrechungen der Familien-Standortübertragung werden separat gemeldet.")
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Diese Hinweise sind noch nicht die vollständige, veröffentlichungsfertige Datenschutzerklärung. Betreiberangaben, konkrete Speicherfristen, Dienstleister, Hosting-Standorte und Betroffenenrechte müssen vor Veröffentlichung ergänzt und rechtlich geprüft werden.")
                     }
@@ -730,7 +730,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Testversion: SAFEGO prüft experimentell, ob kartierte Straßen in der Nähe liegen. Die Erkennung kann Straßen übersehen oder Fehlalarme auslösen und erkennt keine sichere Gehwegkante. Bitte immer selbst auf den Verkehr achten.",
+                    "Testversion: SAFEGO erkennt anhand von Kartendaten Straßen sowie eingetragene Kreuzungs- und Querungsstellen. Das ist keine Live-Verkehrsmessung und keine zuverlässige Gefahrenerkennung. GPS-Ausfall und unterbrochene Familienübertragung werden als Warnung gemeldet. Bitte immer selbst auf den Verkehr achten.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
                 }
