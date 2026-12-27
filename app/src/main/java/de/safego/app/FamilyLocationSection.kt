@@ -207,14 +207,35 @@ fun FamilyLocationSection(activity: MainActivity) {
                     ) { Text("Standort ansehen") }
                 }
                 OutlinedButton(
+                    enabled = !busy,
                     onClick = {
-                        prefs.edit().remove("supabase_user_id").putBoolean("family_sharing_enabled", false).apply()
-                        SafeGoTokenStore.remove(activity, "supabase_access_token")
-                        SafeGoTokenStore.remove(activity, "supabase_refresh_token")
-                        token = ""
-                        sharing = false
-                        pairingCode = ""
-                        status = "Abgemeldet."
+                        runBackend {
+                            var serverStopped = true
+                            if (sharing) {
+                                try {
+                                    SafeGoBackend.stopSharing(token)
+                                } catch (_: Exception) {
+                                    serverStopped = false
+                                }
+                            }
+                            prefs.edit()
+                                .remove("supabase_user_id")
+                                .putBoolean("family_sharing_enabled", false)
+                                .apply()
+                            SafeGoTokenStore.remove(activity, "supabase_access_token")
+                            SafeGoTokenStore.remove(activity, "supabase_refresh_token")
+                            activity.runOnUiThread {
+                                token = ""
+                                sharing = false
+                                pairingCode = ""
+                                locations = ""
+                            }
+                            if (serverStopped) {
+                                "Abgemeldet. Eine aktive Standortfreigabe wurde beendet."
+                            } else {
+                                "Lokal abgemeldet. Die Server-Freigabe konnte wegen fehlender Verbindung nicht bestätigt werden."
+                            }
+                        }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Abmelden") }
