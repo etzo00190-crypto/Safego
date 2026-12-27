@@ -205,6 +205,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("family_sharing_enabled", false)) return
         familyUploadInProgress = true
+        if (!familyConnectionLost) prefs.edit().putString("family_connection_state", "connecting").apply()
         worker.execute {
             var uploaded = false
             try {
@@ -230,6 +231,10 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             } finally {
                 familyUploadInProgress = false
                 if (uploaded) {
+                    prefs.edit()
+                        .putString("family_connection_state", "connected")
+                        .putLong("family_last_upload_at", System.currentTimeMillis())
+                        .apply()
                     familyRetryDelay = 15000L
                     mainHandler.removeCallbacks(familyUploadRetry)
                     if (familyConnectionLost) {
@@ -240,6 +245,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     }
                 } else if (getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
                         .getBoolean("family_sharing_enabled", false)) {
+                    prefs.edit().putString("family_connection_state", "lost").apply()
                     if (!familyConnectionLost) {
                         familyConnectionLost = true
                         updateNotification("WARNUNG: Familienverbindung unterbrochen – Standort wird nicht übertragen")
