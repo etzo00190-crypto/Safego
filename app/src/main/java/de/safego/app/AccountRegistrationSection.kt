@@ -1,0 +1,84 @@
+package de.safego.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import java.util.concurrent.Executors
+
+@Composable
+fun AccountRegistrationSection(activity: MainActivity) {
+    val prefs = activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
+    var email by remember { mutableStateOf(prefs.getString("family_email", "") ?: "") }
+    var password by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val executor = remember { Executors.newSingleThreadExecutor() }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("SAFEGO-Konto erstellen", color = Color(0xFF183153), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Erstelle hier dein Konto. Danach kannst du dich im Elternbereich anmelden und Familienmitglieder verbinden.",
+                color = Color(0xFF63758D),
+                style = MaterialTheme.typography.bodySmall
+            )
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("E-Mail") }
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Passwort (mindestens 6 Zeichen)") }
+            )
+            Button(
+                enabled = !busy && email.contains("@") && password.length >= 6,
+                onClick = {
+                    if (busy) return@Button
+                    busy = true
+                    status = "Konto wird erstellt …"
+                    val emailToCreate = email.trim()
+                    val passwordToCreate = password
+                    executor.execute {
+                        val result = try {
+                            SafeGoBackend.signUp(emailToCreate, passwordToCreate)
+                            prefs.edit().putString("family_email", emailToCreate).apply()
+                            "Konto erstellt. Falls eine E-Mail-Bestätigung verlangt wird, bestätige zuerst deine E-Mail. Danach kannst du dich im Elternbereich anmelden."
+                        } catch (e: Exception) {
+                            "Fehler: ${e.message ?: "Verbindung fehlgeschlagen"}"
+                        }
+                        activity.runOnUiThread {
+                            status = result
+                            busy = false
+                            if (result.startsWith("Konto erstellt")) password = ""
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(if (busy) "Bitte warten …" else "Konto erstellen", fontWeight = FontWeight.Bold)
+            }
+            if (status.isNotBlank()) {
+                Text(status, color = if (status.startsWith("Konto erstellt")) Color(0xFF16A98D) else Color(0xFFE5484D), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
