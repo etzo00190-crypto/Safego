@@ -712,6 +712,21 @@ private fun SafeGoScreen(activity: MainActivity) {
                 ) {
                     Text("SOS – NOTRUF 112", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        if (contactNumber.isBlank()) {
+                            contactDraft = contactNumber
+                            showContactDialog = true
+                        } else {
+                            activity.openContactDialer(contactNumber)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(if (contactNumber.isBlank()) "Notfallkontakt hinterlegen" else "Notfallkontakt direkt anrufen")
+                }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 if (selectedTab == 2) {
