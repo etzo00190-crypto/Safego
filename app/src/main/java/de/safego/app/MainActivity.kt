@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -620,7 +619,6 @@ private fun SafeGoScreen(activity: MainActivity) {
                         SafeGoNavItem(1, "Familie", Icons.Filled.Group)
                         SafeGoNavItem(2, "Unterwegs", Icons.Filled.Explore)
                         SafeGoNavItem(3, "Mehr", Icons.Filled.MoreHoriz)
-                        SafeGoNavItem(4, "Check", Icons.Filled.Shield)
                     }
                 }
             }
@@ -869,86 +867,6 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
-
-                if (selectedTab == 4) {
-                    val checkItems = listOf(
-                        Triple("GPS / Standort", locationPermissionUi && gpsUiState == "stable", if (!locationPermissionUi) "Standortberechtigung fehlt" else when (gpsUiState) {
-                            "stable" -> "Standortsignal stabil"
-                            "recovering", "waiting" -> "Standort wird gesucht"
-                            "disabled" -> "Standort am Handy ausgeschaltet"
-                            "permission" -> "Standortberechtigung fehlt"
-                            "lost" -> "Standortsignal unterbrochen"
-                            else -> "Wird mit aktivem Schutzmodus geprüft"
-                        }),
-                        Triple("Familienfreigabe", familySharingUi, if (familySharingUi) "Freigabe eingeschaltet" else "Nicht eingeschaltet"),
-                        Triple("Notfallkontakt", emergencyContactUi, if (emergencyContactUi) "Telefonnummer hinterlegt" else "Noch keine Nummer hinterlegt"),
-                        Triple("Schutzdienst", activity.serviceRunning, if (activity.serviceRunning) "Läuft im Hintergrund" else "Nicht aktiv"),
-                        Triple("Bewegungserkennung", motionPermissionUi && activity.stepSensorAvailable, when {
-                            !activity.stepSensorAvailable -> "Kein kompatibler Schritt-Sensor"
-                            !motionPermissionUi -> "Berechtigung fehlt"
-                            else -> "Berechtigung vorhanden"
-                        }),
-                        Triple("Mitteilungen", notificationPermissionUi, if (notificationPermissionUi) "Berechtigung vorhanden" else "Berechtigung fehlt"),
-                        Triple("Warnanzeige", overlayPermissionUi, if (overlayPermissionUi) "Einblenden erlaubt" else "Einblenden nicht erlaubt")
-                    )
-                    val readyCount = checkItems.count { it.second }
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardWhite)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("SAFEGO-Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("$readyCount/${checkItems.size} bereit", color = if (readyCount == checkItems.size) Mint else Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            Text("Wichtige Funktionen und Berechtigungen auf einen Blick.", color = Muted, fontSize = 12.sp)
-                            checkItems.forEach { item ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth().clickable {
-                                        when (item.first) {
-                                            "GPS / Standort" -> selectedTab = 2
-                                            "Familienfreigabe" -> selectedTab = 1
-                                            "Notfallkontakt" -> {
-                                                contactDraft = contactNumber
-                                                showContactDialog = true
-                                            }
-                                            "Schutzdienst" -> selectedTab = 0
-                                            "Bewegungserkennung" -> {
-                                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                                                    activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
-                                                ) recognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-                                                else selectedTab = 0
-                                            }
-                                            "Mitteilungen" -> {
-                                                if (Build.VERSION.SDK_INT >= 33 &&
-                                                    activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                                                ) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                                else selectedTab = 0
-                                            }
-                                            "Warnanzeige" -> {
-                                                if (!Settings.canDrawOverlays(activity)) activity.openOverlayPermissionSettings()
-                                                else selectedTab = 3
-                                            }
-                                        }
-                                    }
-                                ) {
-                                    Text("●", color = if (item.second) Mint else Color(0xFFE0A12B), fontSize = 15.sp)
-                                    Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
-                                        Text(item.first, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                        Text(item.third, color = Muted, fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                            if (readyCount < checkItems.size) {
-                                Text("Hinweis: Nicht aktivierte Funktionen kannst du in den Bereichen Familie, Unterwegs oder in den Android-App-Einstellungen einrichten.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                            } else {
-                                Text("Alle angezeigten Berechtigungen und Funktionen sind bereit.", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-
 
                 if (selectedTab == 1) {
                 FamilyLocationSection(activity)
