@@ -1047,9 +1047,12 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             }
           }
+          Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.End
+          ) {
           Surface(
               modifier = Modifier
-                  .align(Alignment.CenterEnd)
                   .padding(top = 90.dp)
                   .clickable { showPremiumPopup = true },
               color = Color(0xFF2878E8),
@@ -1063,6 +1066,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                   Text("✦", color = Color(0xFFFFD76A), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                   Text("PRO", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
               }
+          }
           }
           }
         }
