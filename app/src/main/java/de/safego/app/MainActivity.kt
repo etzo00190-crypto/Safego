@@ -266,6 +266,7 @@ private val CardWhite = Color(0xFFFFFFFF)
 
 @Composable
 private fun SafeGoScreen(activity: MainActivity) {
+    var gpsUiState by remember { mutableStateOf("inactive") }
     LaunchedEffect(Unit) {
         while (true) {
             activity.refreshServiceState()
@@ -277,7 +278,6 @@ private fun SafeGoScreen(activity: MainActivity) {
     var showPremiumPopup by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
-    var gpsUiState by remember { mutableStateOf("inactive") }
     var showSosDialog by remember { mutableStateOf(false) }
     var showSosAlarmDialog by remember { mutableStateOf(false) }
     var showContactDialog by remember { mutableStateOf(false) }
