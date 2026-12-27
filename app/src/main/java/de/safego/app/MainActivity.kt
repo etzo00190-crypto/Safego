@@ -649,7 +649,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Filled.Shield,
+                        Icons.Filled.Home,
                         contentDescription = "SAFEGO Schutzschild",
                         tint = if (activity.protectionEnabled) Mint else Blue,
                         modifier = Modifier.size(92.dp)
@@ -667,7 +667,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Shield, contentDescription = null, tint = Blue)
+                            Icon(Icons.Filled.Home, contentDescription = null, tint = Blue)
                             Text("  Sicherheitsstatus", color = Ink, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(modifier = Modifier.height(14.dp))
@@ -731,21 +731,6 @@ private fun SafeGoScreen(activity: MainActivity) {
                                     "lost", "disabled", "permission" -> "Standort prüfen – Aufmerksamkeit erforderlich"
                                     else -> "Schutz unterwegs und GPS-Status öffnen"
                                 }, color = Muted, fontSize = 12.sp)
-                            }
-                            Text("›", color = Blue, fontSize = 25.sp)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedTab = 4 },
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardWhite)
-                    ) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Shield, contentDescription = null, tint = Mint, modifier = Modifier.size(28.dp))
-                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text("Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold)
-                                Text("Berechtigungen und Schutzfunktionen prüfen", color = Muted, fontSize = 12.sp)
                             }
                             Text("›", color = Blue, fontSize = 25.sp)
                         }
@@ -1082,4 +1067,3 @@ private fun SafeGoScreen(activity: MainActivity) {
           }
         }
     }
-}
