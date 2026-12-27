@@ -661,6 +661,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 Text("Dein Begleiter für unterwegs.", color = Muted, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(30.dp))
 
+                if (selectedTab == 0) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
@@ -699,46 +700,10 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 }
 
-                if (selectedTab == 0) {
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Text("Wichtige Funktionen", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedTab = 1 },
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardWhite)
-                    ) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Group, contentDescription = null, tint = Mint, modifier = Modifier.size(28.dp))
-                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text("Familie & Standortfreigabe", color = Ink, fontWeight = FontWeight.Bold)
-                                Text(if (familySharingUi) "Familienfreigabe eingeschaltet" else "Familienbereich öffnen und Freigabe verwalten", color = Muted, fontSize = 12.sp)
-                            }
-                            Text("›", color = Blue, fontSize = 25.sp)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedTab = 2 },
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardWhite)
-                    ) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Explore, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
-                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text("Unterwegs & GPS-Schutz", color = Ink, fontWeight = FontWeight.Bold)
-                                Text(when (gpsUiState) {
-                                    "stable" -> "Standortsignal stabil"
-                                    "lost", "disabled", "permission" -> "Standort prüfen – Aufmerksamkeit erforderlich"
-                                    else -> "Schutz unterwegs und GPS-Status öffnen"
-                                }, color = Muted, fontSize = 12.sp)
-                            }
-                            Text("›", color = Blue, fontSize = 25.sp)
-                        }
-                    }
                 }
 
                     Spacer(modifier = Modifier.height(12.dp))
+                if (selectedTab == 0) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
@@ -787,56 +752,6 @@ private fun SafeGoScreen(activity: MainActivity) {
                             ) { Text(if (contactNumber.isBlank()) "Notfallkontakt hinzufügen" else "Nummer ändern") }
                         }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardWhite)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Letzte Sicherheitsmeldungen", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                if (allSafetyEvents.size > 5) {
-                                    TextButton(onClick = { showAllSafetyEventsDialog = true }) {
-                                        Text("Alle anzeigen", fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                            if (recentSafetyEvents.isEmpty()) {
-                                Text("Noch keine Sicherheitsmeldungen vorhanden. Neue Hinweise erscheinen hier automatisch.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
-                            } else {
-                                recentSafetyEvents.forEach { entry ->
-                                    val parts = entry.split("|", limit = 2)
-                                    val timestamp = parts.firstOrNull()?.toLongOrNull()
-                                    val message = parts.getOrNull(1).orEmpty()
-                                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
-                                        Text("●", color = if (message.startsWith("WARNUNG") || message.contains("unterbrochen")) WarningRed else Mint, fontSize = 13.sp)
-                                        Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
-                                            Text(message, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                            if (timestamp != null) {
-                                                Text(
-                                                    java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.GERMANY).format(java.util.Date(timestamp)),
-                                                    color = Muted, fontSize = 10.sp
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                TextButton(
-                                    onClick = { showClearSafetyEventsDialog = true },
-                                    modifier = Modifier.align(Alignment.End)
-                                ) { Text("Verlauf löschen", color = WarningRed, fontSize = 12.sp) }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
                 if (selectedTab == 4) {
@@ -939,31 +854,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                if (selectedTab == 0) {
-                Button(
-                    onClick = { showSosDialog = true },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WarningRed)
-                ) {
-                    Text("SOS – NOTRUF 112", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        if (contactNumber.isBlank()) {
-                            contactDraft = contactNumber
-                            showContactDialog = true
-                        } else {
-                            activity.openContactDialer(contactNumber)
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(if (contactNumber.isBlank()) "Notfallkontakt hinterlegen" else "Notfallkontakt direkt anrufen")
-                }
-                }
+
                 Spacer(modifier = Modifier.height(10.dp))
                 if (selectedTab == 2) {
                 Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
