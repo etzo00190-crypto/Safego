@@ -267,10 +267,24 @@ private val CardWhite = Color(0xFFFFFFFF)
 @Composable
 private fun SafeGoScreen(activity: MainActivity) {
     var gpsUiState by remember { mutableStateOf("inactive") }
+    var familySharingUi by remember { mutableStateOf(false) }
+    var locationPermissionUi by remember { mutableStateOf(false) }
+    var motionPermissionUi by remember { mutableStateOf(false) }
+    var notificationPermissionUi by remember { mutableStateOf(false) }
+    var overlayPermissionUi by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             activity.refreshServiceState()
-            gpsUiState = activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("gps_status", "inactive") ?: "inactive"
+            val prefs = activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
+            gpsUiState = prefs.getString("gps_status", "inactive") ?: "inactive"
+            familySharingUi = prefs.getBoolean("family_sharing_enabled", false)
+            locationPermissionUi = activity.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            motionPermissionUi = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+                activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+            notificationPermissionUi = Build.VERSION.SDK_INT < 33 ||
+                activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            overlayPermissionUi = android.provider.Settings.canDrawOverlays(activity)
             kotlinx.coroutines.delay(1500L)
         }
     }
@@ -584,6 +598,57 @@ private fun SafeGoScreen(activity: MainActivity) {
                             Text("SAFEGO benötigt die Bewegungs- und Mitteilungsberechtigungen, damit der Hintergrundschutz zuverlässig angezeigt werden kann.", color = Color(0xFFFFB4AB), fontSize = 12.sp)
                         }
                     }
+                }
+
+                if (selectedTab == 0) {
+                    val checkItems = listOf(
+                        Triple("GPS / Standort", locationPermissionUi && gpsUiState == "stable", if (!locationPermissionUi) "Standortberechtigung fehlt" else when (gpsUiState) {
+                            "stable" -> "Standortsignal stabil"
+                            "recovering", "waiting" -> "Standort wird gesucht"
+                            "disabled" -> "Standort am Handy ausgeschaltet"
+                            "permission" -> "Standortberechtigung fehlt"
+                            "lost" -> "Standortsignal unterbrochen"
+                            else -> "Wird mit aktivem Schutzmodus geprüft"
+                        }),
+                        Triple("Familienfreigabe", familySharingUi, if (familySharingUi) "Freigabe eingeschaltet" else "Nicht eingeschaltet"),
+                        Triple("Schutzdienst", activity.serviceRunning, if (activity.serviceRunning) "Läuft im Hintergrund" else "Nicht aktiv"),
+                        Triple("Bewegungserkennung", motionPermissionUi && activity.stepSensorAvailable, when {
+                            !activity.stepSensorAvailable -> "Kein kompatibler Schritt-Sensor"
+                            !motionPermissionUi -> "Berechtigung fehlt"
+                            else -> "Berechtigung vorhanden"
+                        }),
+                        Triple("Mitteilungen", notificationPermissionUi, if (notificationPermissionUi) "Berechtigung vorhanden" else "Berechtigung fehlt"),
+                        Triple("Warnanzeige", overlayPermissionUi, if (overlayPermissionUi) "Einblenden erlaubt" else "Einblenden nicht erlaubt")
+                    )
+                    val readyCount = checkItems.count { it.second }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("SAFEGO-Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("$readyCount/${checkItems.size} bereit", color = if (readyCount == checkItems.size) Mint else Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                            Text("Wichtige Funktionen und Berechtigungen auf einen Blick.", color = Muted, fontSize = 12.sp)
+                            checkItems.forEach { item ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Text("●", color = if (item.second) Mint else Color(0xFFE0A12B), fontSize = 15.sp)
+                                    Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
+                                        Text(item.first, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                        Text(item.third, color = Muted, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            if (readyCount < checkItems.size) {
+                                Text("Hinweis: Nicht aktivierte Funktionen kannst du in den Bereichen Familie, Unterwegs oder in den Android-App-Einstellungen einrichten.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                            } else {
+                                Text("Alle angezeigten Berechtigungen und Funktionen sind bereit.", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
                 if (selectedTab == 1) {
