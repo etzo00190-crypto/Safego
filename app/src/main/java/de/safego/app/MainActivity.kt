@@ -48,7 +48,13 @@ class MainActivity : ComponentActivity() {
         val sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
         stepSensorAvailable = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) != null
         overlayPermissionGranted = Settings.canDrawOverlays(this)
+        protectionEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE).getBoolean("protection_enabled", false)
         setContent { SafeGoScreen(this) }
+        if (protectionEnabled) {
+            val serviceIntent = Intent(this, SafeGoProtectionService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
+            else startService(serviceIntent)
+        }
     }
 
     override fun onResume() {
@@ -79,6 +85,7 @@ class MainActivity : ComponentActivity() {
 
     fun updateProtectionMode(enabled: Boolean) {
         protectionEnabled = enabled
+        getSharedPreferences("safego_settings", MODE_PRIVATE).edit().putBoolean("protection_enabled", enabled).apply()
         val intent = Intent(this, SafeGoProtectionService::class.java)
         if (enabled) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
