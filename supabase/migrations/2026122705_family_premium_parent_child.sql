@@ -2,7 +2,9 @@
 -- The child still signs in with its own free SAFEGO account; only the parent purchases Premium.
 -- Run this migration in the Supabase SQL Editor.
 
-create or replace function public.safego_get_my_entitlement()
+drop function if exists public.safego_get_my_entitlement();
+
+create function public.safego_get_my_entitlement()
 returns table (
     premium_family_location boolean,
     subscription_status text,
