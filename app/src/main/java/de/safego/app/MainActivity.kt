@@ -700,6 +700,75 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 }
 
+                if (selectedTab == 0) {
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Text("Wichtige Funktionen", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth())
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedTab = 1 },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Group, contentDescription = null, tint = Mint, modifier = Modifier.size(28.dp))
+                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("Familie & Standortfreigabe", color = Ink, fontWeight = FontWeight.Bold)
+                                Text(if (familySharingUi) "Familienfreigabe eingeschaltet" else "Familienbereich öffnen und Freigabe verwalten", color = Muted, fontSize = 12.sp)
+                            }
+                            Text("›", color = Blue, fontSize = 25.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedTab = 2 },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Explore, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
+                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("Unterwegs & GPS-Schutz", color = Ink, fontWeight = FontWeight.Bold)
+                                Text(when (gpsUiState) {
+                                    "stable" -> "Standortsignal stabil"
+                                    "lost", "disabled", "permission" -> "Standort prüfen – Aufmerksamkeit erforderlich"
+                                    else -> "Schutz unterwegs und GPS-Status öffnen"
+                                }, color = Muted, fontSize = 12.sp)
+                            }
+                            Text("›", color = Blue, fontSize = 25.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedTab = 4 },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Shield, contentDescription = null, tint = Mint, modifier = Modifier.size(28.dp))
+                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold)
+                                Text("Berechtigungen und Schutzfunktionen prüfen", color = Muted, fontSize = 12.sp)
+                            }
+                            Text("›", color = Blue, fontSize = 25.sp)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedTab = 3 },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.MoreHoriz, contentDescription = null, tint = Blue, modifier = Modifier.size(28.dp))
+                            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("Einstellungen & Notfallkontakt", color = Ink, fontWeight = FontWeight.Bold)
+                                Text("Kontakt, Warnanzeige und App-Einstellungen", color = Muted, fontSize = 12.sp)
+                            }
+                            Text("›", color = Blue, fontSize = 25.sp)
+                        }
+                    }
+                }
+
                     Spacer(modifier = Modifier.height(12.dp))
                     Card(
                         modifier = Modifier.fillMaxWidth(),
