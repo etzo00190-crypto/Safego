@@ -25,6 +25,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -397,7 +399,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Brush.verticalGradient(listOf(Color(0xFF172844), Navy, Color(0xFF0B1220))))
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                    .padding(horizontal = 24.dp, vertical = 28.dp)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -465,7 +468,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                FamilyLocationSection(activity)
+                Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = {
                         if (activity.protectionEnabled) {
