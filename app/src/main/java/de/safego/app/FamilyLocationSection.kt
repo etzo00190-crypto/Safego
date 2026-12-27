@@ -89,7 +89,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                     .apply()
                                 SafeGoTokenStore.put(activity, "supabase_access_token", session.accessToken)
                                 SafeGoTokenStore.put(activity, "supabase_refresh_token", session.refreshToken)
-                                token = session.accessToken
+                                activity.runOnUiThread { token = session.accessToken }
                                 "Angemeldet. Dieses Konto kann jetzt koppeln oder einen Standort freigeben."
                             }
                         },
@@ -103,7 +103,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     onClick = {
                         runBackend {
                             val code = SafeGoBackend.createPairingCode(token)
-                            pairingCode = code
+                            activity.runOnUiThread { pairingCode = code }
                             "Kopplungscode erstellt. Er ist 10 Minuten gültig. Gib ihn nur dem gewünschten Elternteil."
                         }
                     },
@@ -122,7 +122,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     onClick = {
                         runBackend {
                             if (SafeGoBackend.redeemPairingCode(token, redeemCode)) {
-                                redeemCode = ""
+                                activity.runOnUiThread { redeemCode = "" }
                                 "Kind erfolgreich gekoppelt. Du kannst jetzt den freigegebenen Standort abrufen."
                             } else "Code ungültig, abgelaufen oder bereits verwendet."
                         }
@@ -140,7 +140,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                 runBackend {
                                     SafeGoBackend.stopSharing(token)
                                     prefs.edit().putBoolean("family_sharing_enabled", false).apply()
-                                    sharing = false
+                                    activity.runOnUiThread { sharing = false }
                                     "Standortfreigabe beendet."
                                 }
                             } else {
