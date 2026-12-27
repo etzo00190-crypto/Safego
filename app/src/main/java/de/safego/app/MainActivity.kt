@@ -151,7 +151,8 @@ private val WarningRed = Color(0xFFE5484D)
 
 @Composable
 private fun SafeGoScreen(activity: MainActivity) {
-    var permissionDenied by remember { mutableStateOf(false) }\n    var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
+    var permissionDenied by remember { mutableStateOf(false) }
+    var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
