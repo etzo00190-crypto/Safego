@@ -529,14 +529,16 @@ private fun SafeGoScreen(activity: MainActivity) {
 
                 Spacer(modifier = Modifier.height(28.dp))
                 Box(
-                    modifier = Modifier.background(SoftBlue, CircleShape).padding(28.dp),
+                    modifier = Modifier
+                        .background(SoftBlue, RoundedCornerShape(30.dp))
+                        .padding(horizontal = 34.dp, vertical = 22.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Filled.DirectionsWalk,
-                        contentDescription = "Zu Fuß",
+                        Icons.Filled.Shield,
+                        contentDescription = "SAFEGO Schutzschild",
                         tint = if (activity.protectionEnabled) Mint else Blue,
-                        modifier = Modifier.height(76.dp)
+                        modifier = Modifier.size(92.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
