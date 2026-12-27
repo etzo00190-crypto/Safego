@@ -75,6 +75,17 @@ object SafeGoBackend {
         )
     }
 
+    fun refreshSession(refreshToken: String): AuthResult {
+        val body = JSONObject().put("refresh_token", refreshToken)
+        val result = request("POST", "/auth/v1/token?grant_type=refresh_token", body)
+        val user = result.optJSONObject("user")
+        return AuthResult(
+            result.getString("access_token"),
+            result.optString("refresh_token").ifBlank { refreshToken },
+            user?.optString("id").orEmpty()
+        )
+    }
+
     fun createPairingCode(token: String): String {
         val result = request("POST", "/rest/v1/rpc/safego_create_pairing_code", JSONObject(), token)
         return result.optString("value").ifBlank { result.toString().trim('"') }
