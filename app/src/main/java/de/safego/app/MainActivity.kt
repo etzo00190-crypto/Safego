@@ -1,51 +1,99 @@
 package de.safego.app
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), SensorEventListener {
+    private lateinit var sensorManager: SensorManager
+    private var stepSensor: Sensor? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private val stopWalkingRunnable = Runnable { walkingDetected = false }
+
+    var protectionEnabled by mutableStateOf(false)
+        private set
+    var walkingDetected by mutableStateOf(false)
+        private set
+    var stepSensorAvailable by mutableStateOf(false)
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            SafeGoScreen()
+        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
+        stepSensorAvailable = stepSensor != null
+        setContent { SafeGoScreen(this) }
+    }
+
+    fun setProtectionEnabled(enabled: Boolean) {
+        protectionEnabled = enabled
+        if (enabled && hasRecognitionPermission()) startStepDetection() else stopStepDetection()
+    }
+
+    private fun hasRecognitionPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+
+    private fun startStepDetection() {
+        val sensor = stepSensor ?: return
+        if (hasRecognitionPermission()) {
+            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
         }
     }
+
+    private fun stopStepDetection() {
+        sensorManager.unregisterListener(this)
+        handler.removeCallbacks(stopWalkingRunnable)
+        walkingDetected = false
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (protectionEnabled) startStepDetection()
+    }
+
+    override fun onPause() {
+        stopStepDetection()
+        super.onPause()
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (event?.sensor?.type == Sensor.TYPE_STEP_DETECTOR) {
+            walkingDetected = true
+            handler.removeCallbacks(stopWalkingRunnable)
+            handler.postDelayed(stopWalkingRunnable, 4000L)
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 }
 
 private val Navy = Color(0xFF101A2D)
@@ -55,82 +103,50 @@ private val Muted = Color(0xFF9AA9C0)
 private val WarningRed = Color(0xFFE5484D)
 
 @Composable
-private fun SafeGoScreen() {
-    var protectionEnabled by remember { mutableStateOf(false) }
+private fun SafeGoScreen(activity: MainActivity) {
+    var permissionDenied by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        permissionDenied = !granted
+        if (granted) activity.setProtectionEnabled(true)
+    }
 
     MaterialTheme {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Navy
-        ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF172844), Navy, Color(0xFF0B1220))
-                        )
-                    )
+                    .background(Brush.verticalGradient(listOf(Color(0xFF172844), Navy, Color(0xFF0B1220))))
                     .padding(horizontal = 24.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .background(Blue, RoundedCornerShape(14.dp))
-                            .padding(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Shield,
-                            contentDescription = null,
-                            tint = Color.White
-                        )
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.background(Blue, RoundedCornerShape(14.dp)).padding(10.dp)) {
+                        Icon(Icons.Filled.Shield, contentDescription = null, tint = Color.White)
                     }
                     Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text(
-                            text = "SAFEGO",
-                            color = Color.White,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.5.sp
-                        )
+                        Text("SAFEGO", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                         Text("DEIN BEGLEITER UNTERWEGS", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(48.dp))
-
+                Spacer(modifier = Modifier.height(42.dp))
                 Box(
-                    modifier = Modifier
-                        .background(Color(0xFF1C3454), CircleShape)
-                        .padding(28.dp),
+                    modifier = Modifier.background(Color(0xFF1C3454), CircleShape).padding(28.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.DirectionsWalk,
+                        Icons.Filled.DirectionsWalk,
                         contentDescription = "Zu Fuß",
-                        tint = if (protectionEnabled) Mint else Muted,
+                        tint = if (activity.walkingDetected) Mint else Muted,
                         modifier = Modifier.height(76.dp)
                     )
                 }
-
                 Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "Schau auf dich.",
-                    color = Color.White,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Wir achten mit auf den Weg.",
-                    color = Muted,
-                    fontSize = 16.sp
-                )
-
-                Spacer(modifier = Modifier.height(34.dp))
+                Text("Schau auf dich.", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Wir achten mit auf den Weg.", color = Muted, fontSize = 16.sp)
+                Spacer(modifier = Modifier.height(30.dp))
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -139,62 +155,60 @@ private fun SafeGoScreen() {
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .background(Mint.copy(alpha = 0.15f), CircleShape)
-                                    .padding(8.dp)
-                            ) {
-                                Icon(Icons.Filled.Shield, contentDescription = null, tint = Mint)
-                            }
-                            Text(
-                                "Sicherheitsstatus",
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 10.dp)
-                            )
+                            Icon(Icons.Filled.Shield, contentDescription = null, tint = Mint)
+                            Text("  Sicherheitsstatus", color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            if (protectionEnabled) "Schutzmodus eingeschaltet" else "Schutzmodus ausgeschaltet",
-                            color = if (protectionEnabled) Mint else Color.White,
-                            fontSize = 20.sp,
+                            when {
+                                !activity.protectionEnabled -> "Schutzmodus ausgeschaltet"
+                                activity.walkingDetected -> "Du bist zu Fuß unterwegs"
+                                else -> "Schutzmodus aktiv – keine Schritte erkannt"
+                            },
+                            color = if (activity.walkingDetected) Mint else Color.White,
+                            fontSize = 19.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            if (protectionEnabled)
-                                "SAFEGO ist eingeschaltet. Die automatische Straßenerkennung ist noch nicht eingerichtet."
-                            else
-                                "Schalte SAFEGO ein, wenn du unterwegs bist. Die automatische Fußgängererkennung folgt als nächster Schritt.",
-                            color = Muted,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp
+                            when {
+                                !activity.stepSensorAvailable -> "Dieses Gerät meldet keinen kompatiblen Schritt-Sensor. Wir prüfen später eine Alternative."
+                                !activity.protectionEnabled -> "Aktiviere SAFEGO. Beim ersten Start fragen wir nach der Berechtigung für Bewegungserkennung."
+                                activity.walkingDetected -> "Schritte werden erkannt. Bleib aufmerksam und schau weiterhin auf den Verkehr."
+                                else -> "Der Schritt-Sensor wartet auf Bewegung."
+                            },
+                            color = Muted, fontSize = 13.sp, lineHeight = 19.sp
                         )
+                        if (permissionDenied) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text("Ohne Bewegungsberechtigung kann SAFEGO Schritte nicht erkennen. Du kannst sie in den Android-App-Einstellungen erlauben.", color = Color(0xFFFFB4AB), fontSize = 12.sp)
+                        }
                     }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
-
                 Button(
-                    onClick = { protectionEnabled = !protectionEnabled },
+                    onClick = {
+                        if (activity.protectionEnabled) {
+                            activity.setProtectionEnabled(false)
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                            activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+                        } else {
+                            activity.setProtectionEnabled(true)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (protectionEnabled) WarningRed else Blue
-                    )
+                    colors = ButtonDefaults.buttonColors(containerColor = if (activity.protectionEnabled) WarningRed else Blue)
                 ) {
-                    Text(
-                        if (protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(if (activity.protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "SAFEGO ist eine zusätzliche Hilfe – bleib aufmerksam im Straßenverkehr.",
-                    color = Muted,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp
+                    "Hinweis: Die Schritterkennung läuft in dieser Testversion nur, solange SAFEGO geöffnet ist. SAFEGO ersetzt keine eigene Aufmerksamkeit.",
+                    color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
             }
         }
