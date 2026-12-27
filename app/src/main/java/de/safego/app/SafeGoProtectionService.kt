@@ -41,6 +41,9 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     @Volatile private var latestLocation: Location? = null
     private var locationStartedAt = 0L
     private var locationWarningShown = false
+    private fun setGpsStatus(value: String) {
+        getSharedPreferences("safego_settings", Context.MODE_PRIVATE).edit().putString("gps_status", value).apply()
+    }
     private var recoveryFixCount = 0
     private var lastRecoveryFixAt = 0L
     private val locationWatchdog = object : Runnable {
@@ -53,6 +56,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 now - location.time > 30000L || location.accuracy > 50f
             }
             if (stale && !locationWarningShown) {
+                setGpsStatus("lost")
                 locationWarningShown = true
                 recoveryFixCount = 0
                 lastRecoveryFixAt = 0L
@@ -111,6 +115,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             stopSelf()
             return START_NOT_STICKY
         }
+        setGpsStatus("waiting")
         locationStartedAt = System.currentTimeMillis()
         mainHandler.removeCallbacks(locationWatchdog)
         mainHandler.postDelayed(locationWatchdog, 10000L)
@@ -122,6 +127,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) {
+            setGpsStatus("permission")
             updateNotification("Standortberechtigung fehlt – bitte SAFEGO öffnen")
             return
         }
@@ -132,7 +138,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 locationManager.requestLocationUpdates(provider, 5000L, 5f, this, Looper.getMainLooper())
                 locationManager.getLastKnownLocation(provider)?.let { onLocationChanged(it) }
             }
-            if (providers.isEmpty()) updateNotification("Standort am Handy ist ausgeschaltet")
+            if (providers.isEmpty()) { setGpsStatus("disabled"); updateNotification("Standort am Handy ist ausgeschaltet") }
         } catch (_: SecurityException) {
             updateNotification("Standortzugriff nicht möglich")
         }
@@ -150,6 +156,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         }
 
         latestLocation = location
+        setGpsStatus(if (locationWarningShown) "recovering" else "stable")
         val familyPrefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
         val sharingEnabled = familyPrefs.getBoolean("family_sharing_enabled", false)
         if (sharingEnabled && now - lastFamilyUploadAt >= 15000L) {
@@ -165,8 +172,10 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 locationWarningShown = false
                 recoveryFixCount = 0
                 lastRecoveryFixAt = 0L
+                setGpsStatus("stable")
                 updateNotification("Standortsignal stabil – SAFEGO prüft weiter")
             } else {
+                setGpsStatus("recovering")
                 updateNotification("Standortsignal wird geprüft – bitte kurz warten")
             }
         }
@@ -179,6 +188,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             locationWarningShown = true
             recoveryFixCount = 0
             lastRecoveryFixAt = 0L
+            setGpsStatus("disabled")
             updateNotification("Standortanbieter deaktiviert – Umgebungsprüfung pausiert")
         }
     }
@@ -187,6 +197,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         locationStartedAt = System.currentTimeMillis()
         recoveryFixCount = 0
         lastRecoveryFixAt = 0L
+        setGpsStatus("waiting")
         updateNotification("Standortanbieter verfügbar – SAFEGO wartet auf stabiles Signal")
     }
 
