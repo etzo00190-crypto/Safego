@@ -340,7 +340,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                         Text(
                             "Vorläufige Datenschutzhinweise",
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = Ink
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("SAFEGO kann je nach Nutzung Standortdaten, Kontodaten und eine freiwillig hinterlegte Notfallkontakt-Telefonnummer verarbeiten.")
