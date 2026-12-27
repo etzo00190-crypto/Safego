@@ -106,16 +106,17 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
     private fun checkNearbyRoad(location: Location) {
         val now = System.currentTimeMillis()
-        if (now - lastRoadCheck < 30000L || location.accuracy > 50f) return
+        if (!walking || now - lastRoadCheck < 30000L || location.accuracy > 25f) return
         lastRoadCheck = now
         worker.execute {
             try {
-                val query = "[out:json];way(around:25,${location.latitude},${location.longitude})[highway~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$\"];out center;"
+                val query = "[out:json];way(around:15,${location.latitude},${location.longitude})[highway~\"^(motorway|trunk|primary|secondary|tertiary|residential|living_street)$\"];out center;"
                 val encoded = URLEncoder.encode(query, "UTF-8")
                 val connection = (URL("https://overpass-api.de/api/interpreter?data=$encoded").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
                     requestMethod = "GET"
+                    setRequestProperty("User-Agent", "SAFEGO-Android/1.0")
                 }
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
                 connection.disconnect()
