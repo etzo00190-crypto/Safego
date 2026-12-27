@@ -81,6 +81,10 @@ class MainActivity : ComponentActivity() {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
         startActivity(intent)
     }
+
+    fun openEmergencyDialer() {
+        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")))
+    }
     fun testWarningOverlay() {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "Bitte zuerst das Einblenden über anderen Apps erlauben.", Toast.LENGTH_LONG).show()
@@ -177,6 +181,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     }
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
+    var showSosDialog by remember { mutableStateOf(false) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -221,6 +226,22 @@ private fun SafeGoScreen(activity: MainActivity) {
     }
 
     MaterialTheme {
+        if (showSosDialog) {
+            AlertDialog(
+                onDismissRequest = { showSosDialog = false },
+                title = { Text("Notruf 112") },
+                text = { Text("Bei akuter Gefahr kannst du jetzt den Notruf wählen. SAFEGO öffnet dafür die Telefon-App. Der Anruf wird erst gestartet, wenn du dort selbst auf Anrufen tippst.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showSosDialog = false
+                        activity.openEmergencyDialer()
+                    }) { Text("112 wählen") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showSosDialog = false }) { Text("Abbrechen") }
+                }
+            )
+        }
         Surface(modifier = Modifier.fillMaxSize(), color = Navy) {
             Column(
                 modifier = Modifier
@@ -323,6 +344,15 @@ private fun SafeGoScreen(activity: MainActivity) {
                     colors = ButtonDefaults.buttonColors(containerColor = if (activity.protectionEnabled) WarningRed else Blue)
                 ) {
                     Text(if (activity.protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = { showSosDialog = true },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = WarningRed)
+                ) {
+                    Text("SOS – NOTRUF 112", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
