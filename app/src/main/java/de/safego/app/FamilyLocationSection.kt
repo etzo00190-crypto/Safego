@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
+import java.time.Instant
+import java.time.Duration
 
 @Composable
 fun FamilyLocationSection(activity: MainActivity) {
@@ -155,17 +157,29 @@ fun FamilyLocationSection(activity: MainActivity) {
                             runBackend {
                                 val response = SafeGoBackend.getFamilyLocations(token)
                                 val array = JSONObject(response).optJSONArray("raw") ?: JSONArray()
-                                locations = response
-                                if (array.length() == 0) "Noch kein aktueller Standort freigegeben."
+                                if (array.length() == 0) "Noch kein Standort freigegeben. Das Kinder-Handy muss die Freigabe einschalten und SAFEGO im Schutzmodus aktiv lassen."
                                 else {
                                     val first = array.getJSONObject(0)
                                     val lat = first.getDouble("latitude")
                                     val lon = first.getDouble("longitude")
+                                    val updatedAt = first.optString("updated_at")
+                                    val accuracy = first.optDouble("accuracy_m", -1.0)
+                                    val ageSeconds = try {
+                                        Duration.between(Instant.parse(updatedAt), Instant.now()).seconds.coerceAtLeast(0)
+                                    } catch (_: Exception) { Long.MAX_VALUE }
+                                    val timeLabel = when {
+                                        ageSeconds == Long.MAX_VALUE -> "Zeitpunkt unbekannt"
+                                        ageSeconds < 60 -> "vor weniger als 1 Minute"
+                                        ageSeconds < 3600 -> "vor " + (ageSeconds / 60) + " Minuten"
+                                        else -> "vor " + (ageSeconds / 3600) + " Stunden"
+                                    }
+                                    val staleWarning = if (ageSeconds > 120) "WARNUNG: Standort möglicherweise veraltet." else "Standortzeit aktuell (unter 2 Minuten)."
+                                    val accuracyLabel = if (accuracy >= 0) " Genauigkeit etwa " + accuracy.toInt() + " m." else ""
                                     activity.runOnUiThread {
                                         val map = Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=$lat,$lon"))
                                         activity.startActivity(map)
                                     }
-                                    "Standort auf der Karte geöffnet. Aktualisiert: ${first.optString("updated_at")}"
+                                    "Karte geöffnet. Letzte Meldung: " + timeLabel + ". " + staleWarning + accuracyLabel
                                 }
                             }
                         },
