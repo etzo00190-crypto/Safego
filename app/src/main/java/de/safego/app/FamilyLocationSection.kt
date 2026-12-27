@@ -28,6 +28,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var busy by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
     var locations by remember { mutableStateOf("") }
+    var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     val executor = remember { Executors.newSingleThreadExecutor() }
 
     DisposableEffect(Unit) {
@@ -54,6 +55,8 @@ fun FamilyLocationSection(activity: MainActivity) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            Text("Premium-Addon · 4,99 € / Monat", color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodyMedium)
+            Text("Premium-Status: $premiumStatus", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
             if (token.isBlank()) {
                 Text("Kind und Elternteil benötigen jeweils ein eigenes SAFEGO-Konto.", color = Color(0xFFB7C5D8))
                 OutlinedTextField(
@@ -98,6 +101,22 @@ fun FamilyLocationSection(activity: MainActivity) {
                 }
             } else {
                 Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFFB7C5D8))
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = {
+                        runBackend {
+                            val entitlement = SafeGoBackend.getMyEntitlement(token)
+                            val active = entitlement.optBoolean("premium_family_location", false)
+                            val state = entitlement.optString("subscription_status", "inactive")
+                            activity.runOnUiThread {
+                                premiumStatus = if (active && state == "active") "Aktiv" else "Nicht aktiviert"
+                            }
+                            if (active && state == "active") "Premium ist für dieses Konto aktiv."
+                            else "Für dieses Konto ist noch kein Premium-Abo freigeschaltet."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Premium-Status prüfen") }
                 Button(
                     enabled = !busy,
                     onClick = {
