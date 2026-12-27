@@ -38,7 +38,26 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         walking = false
         updateNotification("Keine Schritte erkannt – SAFEGO wartet")
     }
-    private var latestLocation: Location? = null
+    @Volatile private var latestLocation: Location? = null
+    private var locationStartedAt = 0L
+    private var locationWarningShown = false
+    private val locationWatchdog = object : Runnable {
+        override fun run() {
+            val now = System.currentTimeMillis()
+            val location = latestLocation
+            val stale = if (location == null) {
+                now - locationStartedAt > 30000L
+            } else {
+                now - location.time > 30000L || location.accuracy > 50f
+            }
+            if (stale && !locationWarningShown) {
+                locationWarningShown = true
+                latestLocation = null
+                updateNotification("Standortsignal fehlt oder ist zu ungenau – Prüfung pausiert")
+            }
+            mainHandler.postDelayed(this, 10000L)
+        }
+    }
     private var lastRoadCheck = 0L
     private var lastWarning = 0L
     private val worker = Executors.newSingleThreadExecutor()
@@ -72,6 +91,9 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             stopSelf()
             return START_NOT_STICKY
         }
+        locationStartedAt = System.currentTimeMillis()
+        mainHandler.removeCallbacks(locationWatchdog)
+        mainHandler.postDelayed(locationWatchdog, 10000L)
         startLocationUpdates()
         return START_STICKY
     }
@@ -98,7 +120,27 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
     override fun onLocationChanged(location: Location) {
         latestLocation = location
+        if (locationWarningShown && location.accuracy <= 50f &&
+            System.currentTimeMillis() - location.time <= 30000L
+        ) {
+            locationWarningShown = false
+            updateNotification("Standortsignal wieder verfügbar – SAFEGO prüft weiter")
+        }
         if (walking) checkNearbyRoad(location)
+    }
+
+    override fun onProviderDisabled(provider: String) {
+        latestLocation = null
+        if (!locationWarningShown) {
+            locationWarningShown = true
+            updateNotification("Standortanbieter deaktiviert – Umgebungsprüfung pausiert")
+        }
+    }
+
+    override fun onProviderEnabled(provider: String) {
+        locationStartedAt = System.currentTimeMillis()
+        locationWarningShown = false
+        updateNotification("Standortanbieter verfügbar – SAFEGO sucht Signal")
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -149,6 +191,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     override fun onDestroy() {
         isRunning = false
         mainHandler.removeCallbacks(walkingTimeout)
+        mainHandler.removeCallbacks(locationWatchdog)
         sensorManager.unregisterListener(this)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
         worker.shutdownNow()
