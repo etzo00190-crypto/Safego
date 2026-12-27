@@ -118,6 +118,11 @@ object SafeGoBackend {
         request("POST", "/rest/v1/rpc/safego_stop_sharing", JSONObject(), token)
     }
 
+    fun unlinkFamily(token: String): Boolean {
+        val result = request("POST", "/rest/v1/rpc/safego_unlink_family", JSONObject(), token)
+        return result.optBoolean("value", result.toString() == "true")
+    }
+
     fun getFamilyLocations(token: String): String {
         val query = "select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc"
         val connection = (URL("$BASE_URL/rest/v1/safego_locations?$query").openConnection() as HttpURLConnection).apply {
