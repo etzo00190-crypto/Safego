@@ -38,11 +38,7 @@ class SafeGoBilling(
                 onStatus("Google Play: ${result.debugMessage}")
             }
         }
-        .enablePendingPurchases(
-            com.android.billingclient.api.PendingPurchasesParams.newBuilder()
-                .enableOneTimeProducts()
-                .build()
-        )
+        .enablePendingPurchases()
         .build()
 
     fun connect(onReady: (Boolean) -> Unit = {}) {
@@ -75,7 +71,7 @@ class SafeGoBilling(
             .setProductList(listOf(product))
             .build()
         billingClient.queryProductDetailsAsync(params) { result, queryResult ->
-            productDetails = queryResult.productDetailsList?.firstOrNull()
+            productDetails = queryResult.firstOrNull()
             if (result.responseCode == BillingClient.BillingResponseCode.OK && productDetails != null) {
                 onReady(true)
             } else {
