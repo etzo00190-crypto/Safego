@@ -41,6 +41,8 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     @Volatile private var latestLocation: Location? = null
     private var locationStartedAt = 0L
     private var locationWarningShown = false
+    private var recoveryFixCount = 0
+    private var lastRecoveryFixAt = 0L
     private val locationWatchdog = object : Runnable {
         override fun run() {
             val now = System.currentTimeMillis()
@@ -52,6 +54,8 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             }
             if (stale && !locationWarningShown) {
                 locationWarningShown = true
+                recoveryFixCount = 0
+                lastRecoveryFixAt = 0L
                 latestLocation = null
                 updateNotification("Standortsignal fehlt oder ist zu ungenau – Prüfung pausiert")
             }
@@ -119,28 +123,49 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     }
 
     override fun onLocationChanged(location: Location) {
-        latestLocation = location
-        if (locationWarningShown && location.accuracy <= 50f &&
-            System.currentTimeMillis() - location.time <= 30000L
-        ) {
-            locationWarningShown = false
-            updateNotification("Standortsignal wieder verfügbar – SAFEGO prüft weiter")
+        val now = System.currentTimeMillis()
+        val freshAndUsable = location.accuracy <= 50f && now - location.time in 0L..30000L
+        if (!freshAndUsable) {
+            if (locationWarningShown) {
+                recoveryFixCount = 0
+                lastRecoveryFixAt = 0L
+            }
+            return
         }
-        if (walking) checkNearbyRoad(location)
+
+        latestLocation = location
+        if (locationWarningShown) {
+            if (now - lastRecoveryFixAt >= 3000L) {
+                recoveryFixCount++
+                lastRecoveryFixAt = now
+            }
+            if (recoveryFixCount >= 2) {
+                locationWarningShown = false
+                recoveryFixCount = 0
+                lastRecoveryFixAt = 0L
+                updateNotification("Standortsignal stabil – SAFEGO prüft weiter")
+            } else {
+                updateNotification("Standortsignal wird geprüft – bitte kurz warten")
+            }
+        }
+        if (walking && !locationWarningShown) checkNearbyRoad(location)
     }
 
     override fun onProviderDisabled(provider: String) {
         latestLocation = null
         if (!locationWarningShown) {
             locationWarningShown = true
+            recoveryFixCount = 0
+            lastRecoveryFixAt = 0L
             updateNotification("Standortanbieter deaktiviert – Umgebungsprüfung pausiert")
         }
     }
 
     override fun onProviderEnabled(provider: String) {
         locationStartedAt = System.currentTimeMillis()
-        locationWarningShown = false
-        updateNotification("Standortanbieter verfügbar – SAFEGO sucht Signal")
+        recoveryFixCount = 0
+        lastRecoveryFixAt = 0L
+        updateNotification("Standortanbieter verfügbar – SAFEGO wartet auf stabiles Signal")
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
