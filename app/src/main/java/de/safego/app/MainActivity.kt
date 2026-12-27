@@ -973,6 +973,10 @@ private fun SafeGoScreen(activity: MainActivity) {
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
                 }
+                if (selectedTab == 0) {
+                    Spacer(modifier = Modifier.height(18.dp))
+                    AccountRegistrationSection(activity)
+                }
             }
           }
           Surface(
