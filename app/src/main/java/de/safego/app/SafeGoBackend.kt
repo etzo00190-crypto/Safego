@@ -123,6 +123,11 @@ object SafeGoBackend {
         return result.optBoolean("value", result.toString() == "true")
     }
 
+    fun deleteMyAccount(token: String) {
+        require(token.isNotBlank()) { "Bitte zuerst anmelden." }
+        request("POST", "/rest/v1/rpc/safego_delete_my_account", JSONObject(), token)
+    }
+
     fun getFamilyLocations(token: String): String {
         val query = "select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc"
         val connection = (URL("$BASE_URL/rest/v1/safego_locations?$query").openConnection() as HttpURLConnection).apply {
