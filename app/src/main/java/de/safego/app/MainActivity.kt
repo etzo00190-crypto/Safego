@@ -600,6 +600,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Filled.Group, contentDescription = null) }, label = { Text("Familie") })
                     NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Filled.Explore, contentDescription = null) }, label = { Text("Unterwegs") })
                     NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Filled.MoreHoriz, contentDescription = null) }, label = { Text("Mehr") })
+                    NavigationBarItem(selected = selectedTab == 4, onClick = { selectedTab = 4 }, icon = { Icon(Icons.Filled.Shield, contentDescription = null) }, label = { Text("Check") })
                 }
             }
         ) { scaffoldPadding ->
@@ -679,55 +680,6 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 }
 
-                if (selectedTab == 0) {
-                    val checkItems = listOf(
-                        Triple("GPS / Standort", locationPermissionUi && gpsUiState == "stable", if (!locationPermissionUi) "Standortberechtigung fehlt" else when (gpsUiState) {
-                            "stable" -> "Standortsignal stabil"
-                            "recovering", "waiting" -> "Standort wird gesucht"
-                            "disabled" -> "Standort am Handy ausgeschaltet"
-                            "permission" -> "Standortberechtigung fehlt"
-                            "lost" -> "Standortsignal unterbrochen"
-                            else -> "Wird mit aktivem Schutzmodus geprüft"
-                        }),
-                        Triple("Familienfreigabe", familySharingUi, if (familySharingUi) "Freigabe eingeschaltet" else "Nicht eingeschaltet"),
-                        Triple("Notfallkontakt", emergencyContactUi, if (emergencyContactUi) "Telefonnummer hinterlegt" else "Noch keine Nummer hinterlegt"),
-                        Triple("Schutzdienst", activity.serviceRunning, if (activity.serviceRunning) "Läuft im Hintergrund" else "Nicht aktiv"),
-                        Triple("Bewegungserkennung", motionPermissionUi && activity.stepSensorAvailable, when {
-                            !activity.stepSensorAvailable -> "Kein kompatibler Schritt-Sensor"
-                            !motionPermissionUi -> "Berechtigung fehlt"
-                            else -> "Berechtigung vorhanden"
-                        }),
-                        Triple("Mitteilungen", notificationPermissionUi, if (notificationPermissionUi) "Berechtigung vorhanden" else "Berechtigung fehlt"),
-                        Triple("Warnanzeige", overlayPermissionUi, if (overlayPermissionUi) "Einblenden erlaubt" else "Einblenden nicht erlaubt")
-                    )
-                    val readyCount = checkItems.count { it.second }
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = CardWhite)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("SAFEGO-Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("$readyCount/${checkItems.size} bereit", color = if (readyCount == checkItems.size) Mint else Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            Text("Wichtige Funktionen und Berechtigungen auf einen Blick.", color = Muted, fontSize = 12.sp)
-                            checkItems.forEach { item ->
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Text("●", color = if (item.second) Mint else Color(0xFFE0A12B), fontSize = 15.sp)
-                                    Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
-                                        Text(item.first, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                        Text(item.third, color = Muted, fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                            if (readyCount < checkItems.size) {
-                                Text("Hinweis: Nicht aktivierte Funktionen kannst du in den Bereichen Familie, Unterwegs oder in den Android-App-Einstellungen einrichten.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
-                            } else {
-                                Text("Alle angezeigten Berechtigungen und Funktionen sind bereit.", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -828,6 +780,57 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
+
+                if (selectedTab == 4) {
+                    val checkItems = listOf(
+                        Triple("GPS / Standort", locationPermissionUi && gpsUiState == "stable", if (!locationPermissionUi) "Standortberechtigung fehlt" else when (gpsUiState) {
+                            "stable" -> "Standortsignal stabil"
+                            "recovering", "waiting" -> "Standort wird gesucht"
+                            "disabled" -> "Standort am Handy ausgeschaltet"
+                            "permission" -> "Standortberechtigung fehlt"
+                            "lost" -> "Standortsignal unterbrochen"
+                            else -> "Wird mit aktivem Schutzmodus geprüft"
+                        }),
+                        Triple("Familienfreigabe", familySharingUi, if (familySharingUi) "Freigabe eingeschaltet" else "Nicht eingeschaltet"),
+                        Triple("Notfallkontakt", emergencyContactUi, if (emergencyContactUi) "Telefonnummer hinterlegt" else "Noch keine Nummer hinterlegt"),
+                        Triple("Schutzdienst", activity.serviceRunning, if (activity.serviceRunning) "Läuft im Hintergrund" else "Nicht aktiv"),
+                        Triple("Bewegungserkennung", motionPermissionUi && activity.stepSensorAvailable, when {
+                            !activity.stepSensorAvailable -> "Kein kompatibler Schritt-Sensor"
+                            !motionPermissionUi -> "Berechtigung fehlt"
+                            else -> "Berechtigung vorhanden"
+                        }),
+                        Triple("Mitteilungen", notificationPermissionUi, if (notificationPermissionUi) "Berechtigung vorhanden" else "Berechtigung fehlt"),
+                        Triple("Warnanzeige", overlayPermissionUi, if (overlayPermissionUi) "Einblenden erlaubt" else "Einblenden nicht erlaubt")
+                    )
+                    val readyCount = checkItems.count { it.second }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardWhite)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("SAFEGO-Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("$readyCount/${checkItems.size} bereit", color = if (readyCount == checkItems.size) Mint else Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                            Text("Wichtige Funktionen und Berechtigungen auf einen Blick.", color = Muted, fontSize = 12.sp)
+                            checkItems.forEach { item ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                    Text("●", color = if (item.second) Mint else Color(0xFFE0A12B), fontSize = 15.sp)
+                                    Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
+                                        Text(item.first, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                        Text(item.third, color = Muted, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                            if (readyCount < checkItems.size) {
+                                Text("Hinweis: Nicht aktivierte Funktionen kannst du in den Bereichen Familie, Unterwegs oder in den Android-App-Einstellungen einrichten.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                            } else {
+                                Text("Alle angezeigten Berechtigungen und Funktionen sind bereit.", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+
 
                 if (selectedTab == 1) {
                 FamilyLocationSection(activity)
