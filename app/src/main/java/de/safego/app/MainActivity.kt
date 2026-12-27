@@ -803,7 +803,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                             }
                         }
                     }
-
+                }
 
                 if (selectedTab == 1) {
                 FamilyLocationSection(activity)
