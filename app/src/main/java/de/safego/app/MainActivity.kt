@@ -285,6 +285,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     var notificationPermissionUi by remember { mutableStateOf(false) }
     var overlayPermissionUi by remember { mutableStateOf(false) }
     var recentSafetyEvents by remember { mutableStateOf(emptyList<String>()) }
+    var allSafetyEvents by remember { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(Unit) {
         while (true) {
             activity.refreshServiceState()
@@ -299,8 +300,9 @@ private fun SafeGoScreen(activity: MainActivity) {
             notificationPermissionUi = Build.VERSION.SDK_INT < 33 ||
                 activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
             overlayPermissionUi = android.provider.Settings.canDrawOverlays(activity)
-            recentSafetyEvents = prefs.getString("safety_events", "").orEmpty()
-                .lines().filter { it.isNotBlank() }.take(5)
+            allSafetyEvents = prefs.getString("safety_events", "").orEmpty()
+                .lines().filter { it.isNotBlank() }
+            recentSafetyEvents = allSafetyEvents.take(5)
             kotlinx.coroutines.delay(1500L)
         }
     }
@@ -314,6 +316,7 @@ private fun SafeGoScreen(activity: MainActivity) {
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showImpressumDialog by remember { mutableStateOf(false) }
     var showClearSafetyEventsDialog by remember { mutableStateOf(false) }
+    var showAllSafetyEventsDialog by remember { mutableStateOf(false) }
     var contactNumber by remember { mutableStateOf(activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE).getString("emergency_contact", "") ?: "") }
     var contactDraft by remember { mutableStateOf(contactNumber) }
 
@@ -426,6 +429,46 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             )
         }
+        if (showAllSafetyEventsDialog) {
+            AlertDialog(
+                onDismissRequest = { showAllSafetyEventsDialog = false },
+                title = { Text("Sicherheitsverlauf") },
+                text = {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (allSafetyEvents.isEmpty()) {
+                            Text("Noch keine Sicherheitsmeldungen vorhanden.", color = Muted)
+                        } else {
+                            allSafetyEvents.forEach { entry ->
+                                val parts = entry.split("|", limit = 2)
+                                val timestamp = parts.firstOrNull()?.toLongOrNull()
+                                val message = parts.getOrNull(1).orEmpty()
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Text("●", color = if (message.startsWith("WARNUNG") || message.contains("unterbrochen")) WarningRed else Mint)
+                                    Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
+                                        Text(message, color = Ink, fontWeight = FontWeight.SemiBold)
+                                        if (timestamp != null) {
+                                            Text(
+                                                java.text.SimpleDateFormat("dd.MM.yyyy, HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(timestamp)),
+                                                color = Muted,
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showAllSafetyEventsDialog = false }) { Text("Schließen") }
+                }
+            )
+        }
         if (showClearSafetyEventsDialog) {
             AlertDialog(
                 onDismissRequest = { showClearSafetyEventsDialog = false },
@@ -436,6 +479,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                         activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
                             .edit().remove("safety_events").apply()
                         recentSafetyEvents = emptyList()
+                        allSafetyEvents = emptyList()
                         showClearSafetyEventsDialog = false
                     }) { Text("Löschen", color = WarningRed) }
                 },
@@ -743,7 +787,18 @@ private fun SafeGoScreen(activity: MainActivity) {
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Text("Letzte Sicherheitsmeldungen", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Letzte Sicherheitsmeldungen", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                if (allSafetyEvents.size > 5) {
+                                    TextButton(onClick = { showAllSafetyEventsDialog = true }) {
+                                        Text("Alle anzeigen", fontSize = 11.sp)
+                                    }
+                                }
+                            }
                             if (recentSafetyEvents.isEmpty()) {
                                 Text("Noch keine Sicherheitsmeldungen vorhanden. Neue Hinweise erscheinen hier automatisch.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                             } else {
