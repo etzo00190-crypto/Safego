@@ -31,9 +31,57 @@ fun FamilyLocationSection(activity: MainActivity) {
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     var showUnlinkDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
+    var billingReady by remember { mutableStateOf(false) }
+    val billing = remember(activity) {
+        SafeGoBilling(
+            context = activity,
+            onPurchaseForVerification = { purchaseToken, productId ->
+                executor.execute {
+                    try {
+                        val result = SafeGoBackend.verifyGooglePlayPurchase(token, purchaseToken, productId)
+                        val verified = result.optBoolean("verified", false)
+                        val premium = result.optBoolean("premiumFamilyLocation", false)
+                        val state = result.optString("subscriptionStatus", "inactive")
+                        if (verified && premium && state == "active") {
+                            activity.runOnUiThread {
+                                premiumStatus = "Aktiv"
+                                status = "Kauf erfolgreich geprüft. SAFEGO Family Premium ist aktiv."
+                            }
+                            billing.acknowledgeVerifiedPurchase(purchaseToken) { acknowledged ->
+                                activity.runOnUiThread {
+                                    if (!acknowledged) status = "Premium ist geprüft und aktiv. Google Play bestätigt die Zahlung noch."
+                                }
+                            }
+                        } else {
+                            activity.runOnUiThread {
+                                premiumStatus = "Nicht aktiviert"
+                                status = "Google Play hat den Kauf nicht als aktives Premium-Abo bestätigt."
+                            }
+                        }
+                    } catch (e: Exception) {
+                        activity.runOnUiThread {
+                            status = "Kaufprüfung fehlgeschlagen: ${e.message ?: "Bitte später erneut versuchen."}"
+                        }
+                    }
+                }
+            },
+            onStatus = { message ->
+                activity.runOnUiThread { status = message }
+            }
+        )
+    }
 
-    DisposableEffect(Unit) {
-        onDispose { executor.shutdown() }
+    DisposableEffect(billing) {
+        billing.connect { ready ->
+            activity.runOnUiThread {
+                billingReady = ready
+                if (ready && token.isNotBlank()) billing.queryExistingPurchases()
+            }
+        }
+        onDispose {
+            billing.close()
+            executor.shutdown()
+        }
     }
 
     fun runBackend(action: () -> String) {
@@ -80,6 +128,28 @@ fun FamilyLocationSection(activity: MainActivity) {
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
             Text("Premium-Addon · 4,99 € / Monat", color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodyMedium)
             Text("Premium-Status: $premiumStatus", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
+            if (token.isNotBlank()) {
+                Button(
+                    enabled = !busy && billingReady && prefs.getString("supabase_user_id", "").orEmpty().isNotBlank(),
+                    onClick = {
+                        val accountId = prefs.getString("supabase_user_id", "").orEmpty()
+                        if (accountId.isBlank()) {
+                            status = "Bitte einmal abmelden und erneut anmelden, damit SAFEGO deine Konto-ID sicher zuordnen kann."
+                        } else {
+                            billing.launchPurchase(activity, accountId)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Family Premium freischalten · 4,99 €/Monat") }
+                OutlinedButton(
+                    enabled = !busy && billingReady,
+                    onClick = { billing.queryExistingPurchases() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Käufe wiederherstellen") }
+                if (!billingReady) {
+                    Text("Google Play-Abos sind derzeit noch nicht eingerichtet. Der Kaufknopf wird erst nach der Play-Store-Einrichtung aktiv.", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (token.isBlank()) {
                 Text("Kind und Elternteil benötigen jeweils ein eigenes SAFEGO-Konto.", color = Color(0xFFB7C5D8))
                 OutlinedTextField(
