@@ -24,5 +24,8 @@
             android:name=".SafeGoProtectionService"
             android:exported="false"
             android:foregroundServiceType="health" />
+        <service
+            android:name=".SafeGoWarningOverlayService"
+            android:exported="false" />
     </application>
 </manifest>
