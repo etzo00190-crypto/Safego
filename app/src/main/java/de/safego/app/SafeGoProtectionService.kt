@@ -17,6 +17,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.ContextCompat
@@ -31,6 +32,11 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     private lateinit var locationManager: LocationManager
     private var stepSensor: Sensor? = null
     private var walking = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val walkingTimeout = Runnable {
+        walking = false
+        updateNotification("Keine Schritte erkannt – SAFEGO wartet")
+    }
     private var latestLocation: Location? = null
     private var lastRoadCheck = 0L
     private var lastWarning = 0L
@@ -91,6 +97,8 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     override fun onSensorChanged(event: SensorEvent?) {
         if (event?.sensor?.type == Sensor.TYPE_STEP_DETECTOR) {
             walking = true
+            mainHandler.removeCallbacks(walkingTimeout)
+            mainHandler.postDelayed(walkingTimeout, 8000L)
             updateNotification("Gehen erkannt – SAFEGO prüft die Umgebung")
             latestLocation?.let { checkNearbyRoad(it) }
         }
@@ -131,6 +139,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(walkingTimeout)
         sensorManager.unregisterListener(this)
         try { locationManager.removeUpdates(this) } catch (_: Exception) { }
         worker.shutdownNow()
