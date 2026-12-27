@@ -595,12 +595,33 @@ private fun SafeGoScreen(activity: MainActivity) {
         Scaffold(
             containerColor = Navy,
             bottomBar = {
-                NavigationBar(containerColor = Color.White, contentColor = Ink, tonalElevation = 10.dp) {
-                    NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, icon = { Icon(Icons.Filled.Home, contentDescription = null) }, label = { Text("Start") })
-                    NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 }, icon = { Icon(Icons.Filled.Group, contentDescription = null) }, label = { Text("Familie") })
-                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 }, icon = { Icon(Icons.Filled.Explore, contentDescription = null) }, label = { Text("Unterwegs") })
-                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, icon = { Icon(Icons.Filled.MoreHoriz, contentDescription = null) }, label = { Text("Mehr") })
-                    NavigationBarItem(selected = selectedTab == 4, onClick = { selectedTab = 4 }, icon = { Icon(Icons.Filled.Shield, contentDescription = null) }, label = { Text("Check") })
+                Surface(color = Color.White, shadowElevation = 10.dp) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(72.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        @Composable
+                        fun SafeGoNavItem(index: Int, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+                            val selected = selectedTab == index
+                            Column(
+                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                    .clickable { selectedTab = index }
+                                    .padding(vertical = 7.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(icon, contentDescription = label, tint = if (selected) Blue else Muted, modifier = Modifier.size(23.dp))
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(label, color = if (selected) Blue else Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                            }
+                        }
+                        SafeGoNavItem(0, "Start", Icons.Filled.Home)
+                        SafeGoNavItem(1, "Familie", Icons.Filled.Group)
+                        SafeGoNavItem(2, "Unterwegs", Icons.Filled.Explore)
+                        SafeGoNavItem(3, "Mehr", Icons.Filled.MoreHoriz)
+                        SafeGoNavItem(4, "Check", Icons.Filled.Shield)
+                    }
                 }
             }
         ) { scaffoldPadding ->
