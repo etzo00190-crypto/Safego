@@ -120,18 +120,14 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
         startForeground(NOTIFICATION_ID, buildNotification("Schutzmodus ist aktiv"))
         val sensor = stepSensor
-        if (sensor == null) {
-            updateNotification("Kein Schritt-Sensor auf diesem Gerät")
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        val registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
-        isRunning = registered
+        val registered = sensor?.let {
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+        } ?: false
+        // Der Schutzdienst darf auch ohne Schritt-Sensor laufen: GPS-Überwachung
+        // und Familien-Standortfreigabe bleiben dann weiterhin verfügbar.
+        isRunning = true
         if (!registered) {
-            updateNotification("Schritterkennung konnte nicht gestartet werden")
-            stopSelf()
-            return START_NOT_STICKY
+            updateNotification("Schutz aktiv – Bewegungssensor nicht verfügbar, GPS-Schutz läuft")
         }
         setGpsStatus("waiting")
         locationStartedAt = System.currentTimeMillis()
