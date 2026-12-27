@@ -43,7 +43,7 @@ class SafeGoWarningOverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!showOverlay()) {
+        if (!showOverlay(intent)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -79,7 +79,7 @@ class SafeGoWarningOverlayService : Service() {
         } catch (_: Exception) { }
     }
 
-    private fun showOverlay(): Boolean {
+    private fun showOverlay(intent: Intent?): Boolean {
         if (overlayView != null) return true
         val density = resources.displayMetrics.density
         val panel = LinearLayout(this).apply {
