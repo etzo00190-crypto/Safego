@@ -64,6 +64,10 @@ class MainActivity : ComponentActivity() {
         startActivity(intent)
     }
 
+    fun openAppSettings() {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        startActivity(intent)
+    }
     fun testWarningOverlay() {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "Bitte zuerst das Einblenden über anderen Apps erlauben.", Toast.LENGTH_LONG).show()
@@ -344,6 +348,14 @@ private fun SafeGoScreen(activity: MainActivity) {
                     lineHeight = 17.sp,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { activity.openAppSettings() },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text("App-Einstellungen öffnen (Akku)")
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = { activity.testWarningOverlay() },
