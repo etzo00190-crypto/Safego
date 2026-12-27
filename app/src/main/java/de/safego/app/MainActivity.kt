@@ -89,6 +89,33 @@ class MainActivity : ComponentActivity() {
     fun openContactDialer(phone: String) {
         startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(phone)}")))
     }
+
+    fun prepareLocationSms(phone: String, onReady: (Boolean) -> Unit) {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            onReady(false)
+            return
+        }
+        fetchCurrentLocation { location ->
+            val body = if (location != null) {
+                val mapUrl = "https://maps.google.com/?q=${location.latitude},${location.longitude}"
+                "Ich brauche Hilfe. Mein aktueller Standort: $mapUrl (Genauigkeit ca. ${location.accuracy.toInt()} m)."
+            } else {
+                "Ich brauche Hilfe. Mein aktueller Standort konnte gerade nicht ermittelt werden."
+            }
+            val intent = Intent(Intent.ACTION_SENDTO).apply {
+                data = Uri.parse("smsto:${Uri.encode(phone)}")
+                putExtra("sms_body", body)
+            }
+            try {
+                startActivity(intent)
+                onReady(true)
+            } catch (_: android.content.ActivityNotFoundException) {
+                Toast.makeText(this, "Keine SMS-App gefunden.", Toast.LENGTH_LONG).show()
+                onReady(false)
+            }
+        }
+    }
     fun testWarningOverlay() {
         if (!Settings.canDrawOverlays(this)) {
             Toast.makeText(this, "Bitte zuerst das Einblenden über anderen Apps erlauben.", Toast.LENGTH_LONG).show()
@@ -267,7 +294,7 @@ private fun SafeGoScreen(activity: MainActivity) {
             AlertDialog(
                 onDismissRequest = { showSosDialog = false },
                 title = { Text("Notruf 112") },
-                text = { Text("Bei akuter Gefahr wähle 112. Du kannst auch deinen gespeicherten Notfallkontakt anrufen. SAFEGO öffnet jeweils die Telefon-App; du bestätigst den Anruf dort selbst.") },
+                text = { Text("Bei akuter Gefahr wähle 112. Du kannst deinen Notfallkontakt anrufen oder eine SMS mit deinem Standort vorbereiten. SAFEGO öffnet dafür die passende App; du bestätigst Anruf oder Versand selbst.") },
                 confirmButton = {
                     Column(horizontalAlignment = Alignment.End) {
                         TextButton(onClick = {
@@ -279,6 +306,15 @@ private fun SafeGoScreen(activity: MainActivity) {
                                 showSosDialog = false
                                 activity.openContactDialer(contactNumber)
                             }) { Text("Notfallkontakt anrufen") }
+                            TextButton(onClick = {
+                                if (!locationPermissionGranted) {
+                                    showSosDialog = false
+                                    locationLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                                } else {
+                                    showSosDialog = false
+                                    activity.prepareLocationSms(contactNumber) { }
+                                }
+                            }) { Text("Standort per SMS senden") }
                         }
                     }
                 },
