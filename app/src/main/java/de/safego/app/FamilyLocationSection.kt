@@ -29,6 +29,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
     var locations by remember { mutableStateOf("") }
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
+    var premiumPeriodEnd by remember { mutableStateOf("") }
     var showUnlinkDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
     var billingReady by remember { mutableStateOf(false) }
@@ -43,9 +44,10 @@ fun FamilyLocationSection(activity: MainActivity) {
                         val verified = result.optBoolean("verified", false)
                         val premium = result.optBoolean("premiumFamilyLocation", false)
                         val state = result.optString("subscriptionStatus", "inactive")
-                        if (verified && premium && state == "active") {
+                        if (verified && premium && (state == "active" || state == "cancelled")) {
                             activity.runOnUiThread {
-                                premiumStatus = "Aktiv"
+                                premiumStatus = if (state == "cancelled") "Gekündigt – bis Laufzeitende aktiv" else "Aktiv"
+                                premiumPeriodEnd = result.optString("periodEndsAt")
                                 status = "Kauf erfolgreich geprüft. SAFEGO Family Premium ist aktiv."
                             }
                             billingRef.value?.acknowledgeVerifiedPurchase(purchaseToken) { acknowledged ->
@@ -129,6 +131,22 @@ fun FamilyLocationSection(activity: MainActivity) {
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodyMedium)
             Text("Premium-Status: $premiumStatus", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
+            if (premiumPeriodEnd.isNotBlank()) {
+                Text("Laufzeitende: $premiumPeriodEnd", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
+            }
+            if (token.isNotBlank()) {
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = {
+                        val subscriptions = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://play.google.com/store/account/subscriptions?package=de.safego.app")
+                        )
+                        activity.startActivity(subscriptions)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Abo bei Google Play verwalten oder kündigen") }
+            }
             if (token.isNotBlank()) {
                 val accountId = prefs.getString("supabase_user_id", "").orEmpty()
                 Button(
@@ -215,11 +233,23 @@ fun FamilyLocationSection(activity: MainActivity) {
                             val entitlement = SafeGoBackend.getMyEntitlement(token)
                             val active = entitlement.optBoolean("premium_family_location", false)
                             val state = entitlement.optString("subscription_status", "inactive")
+                            val periodEnd = entitlement.optString("period_ends_at")
                             activity.runOnUiThread {
-                                premiumStatus = if (active && state == "active") "Aktiv" else "Nicht aktiviert"
+                                premiumStatus = when {
+                                    active && state == "cancelled" -> "Gekündigt – bis Laufzeitende aktiv"
+                                    active && state == "active" -> "Aktiv"
+                                    state == "past_due" -> "Zahlung ausstehend"
+                                    state == "expired" -> "Abgelaufen"
+                                    else -> "Nicht aktiviert"
+                                }
+                                premiumPeriodEnd = periodEnd
                             }
-                            if (active && state == "active") "Premium ist für dieses Konto aktiv."
-                            else "Für dieses Konto ist noch kein Premium-Abo freigeschaltet."
+                            when {
+                                active && (state == "active" || state == "cancelled") -> "Premium ist bis zum angezeigten Laufzeitende verfügbar."
+                                state == "past_due" -> "Die Zahlung ist ausstehend. Bitte prüfe dein Google-Play-Abo."
+                                state == "expired" -> "Dein Premium-Abo ist abgelaufen."
+                                else -> "Für dieses Konto ist noch kein Premium-Abo freigeschaltet."
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
