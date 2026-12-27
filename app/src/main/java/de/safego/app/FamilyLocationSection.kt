@@ -127,21 +127,34 @@ fun FamilyLocationSection(activity: MainActivity) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
-            Text("Premium-Addon · 4,99 € / Monat", color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodyMedium)
+            Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodyMedium)
             Text("Premium-Status: $premiumStatus", color = Color(0xFFB7C5D8), style = MaterialTheme.typography.bodySmall)
             if (token.isNotBlank()) {
+                val accountId = prefs.getString("supabase_user_id", "").orEmpty()
                 Button(
-                    enabled = !busy && billingReady && prefs.getString("supabase_user_id", "").orEmpty().isNotBlank(),
+                    enabled = !busy && billingReady && accountId.isNotBlank() &&
+                        billing.isProductAvailable(SafeGoBilling.MONTHLY_PRODUCT_ID),
                     onClick = {
-                        val accountId = prefs.getString("supabase_user_id", "").orEmpty()
                         if (accountId.isBlank()) {
                             status = "Bitte einmal abmelden und erneut anmelden, damit SAFEGO deine Konto-ID sicher zuordnen kann."
                         } else {
-                            billing.launchPurchase(activity, accountId)
+                            billing.launchPurchase(activity, accountId, SafeGoBilling.MONTHLY_PRODUCT_ID)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Family Premium freischalten · 4,99 €/Monat") }
+                ) { Text("Monatlich · 4,99 €") }
+                OutlinedButton(
+                    enabled = !busy && billingReady && accountId.isNotBlank() &&
+                        billing.isProductAvailable(SafeGoBilling.YEARLY_PRODUCT_ID),
+                    onClick = {
+                        if (accountId.isBlank()) {
+                            status = "Bitte einmal abmelden und erneut anmelden, damit SAFEGO deine Konto-ID sicher zuordnen kann."
+                        } else {
+                            billing.launchPurchase(activity, accountId, SafeGoBilling.YEARLY_PRODUCT_ID)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Jährlich · 39,99 €") }
                 OutlinedButton(
                     enabled = !busy && billingReady,
                     onClick = { billing.queryExistingPurchases() },
