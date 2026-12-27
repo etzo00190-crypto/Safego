@@ -327,8 +327,16 @@ private fun SafeGoScreen(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(if (locationPermissionGranted) "Standort erlaubt" else "Standort erlauben")
+                    Text(if (locationPermissionGranted) "Standort jetzt prüfen" else "Standort erlauben")
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    locationStatus,
+                    color = if (locationStatus.startsWith("Standort gefunden")) Mint else Muted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = { activity.testWarningOverlay() },
