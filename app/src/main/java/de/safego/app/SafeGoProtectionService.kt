@@ -144,7 +144,17 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 try {
                     SafeGoBackend.updateLocation(accessToken, location.latitude, location.longitude, location.accuracy)
                 } catch (_: Exception) {
-                    updateNotification("Standortfreigabe: Verbindung gerade nicht verfügbar")
+                    try {
+                        val refreshToken = SafeGoTokenStore.get(this, "supabase_refresh_token")
+                            ?: throw IllegalStateException("Erneute Anmeldung erforderlich")
+                        val session = SafeGoBackend.refreshSession(refreshToken)
+                        SafeGoTokenStore.put(this, "supabase_access_token", session.accessToken)
+                        SafeGoTokenStore.put(this, "supabase_refresh_token", session.refreshToken)
+                        SafeGoBackend.updateLocation(session.accessToken, location.latitude, location.longitude, location.accuracy)
+                        updateNotification("Standortfreigabe verbunden – Anmeldung automatisch erneuert")
+                    } catch (_: Exception) {
+                        updateNotification("Standortfreigabe: Anmeldung oder Verbindung prüfen")
+                    }
                 }
             }
         }
