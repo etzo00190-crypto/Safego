@@ -26,6 +26,7 @@ class SafeGoWarningOverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var flashOn = false
     private var toneGenerator: ToneGenerator? = null
+    private var activeVibrator: Vibrator? = null
     private val flashRunnable = object : Runnable {
         override fun run() {
             val panel = overlayView ?: return
@@ -42,7 +43,10 @@ class SafeGoWarningOverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        showOverlay()
+        if (!showOverlay()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         handler.removeCallbacks(removeOverlay)
         handler.removeCallbacks(flashRunnable)
         handler.post(flashRunnable)
@@ -65,6 +69,7 @@ class SafeGoWarningOverlayService : Service() {
                 @Suppress("DEPRECATION")
                 getSystemService(VIBRATOR_SERVICE) as Vibrator
             }
+            activeVibrator = vibrator
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 350, 180, 350, 180, 550), -1))
             } else {
@@ -74,8 +79,8 @@ class SafeGoWarningOverlayService : Service() {
         } catch (_: Exception) { }
     }
 
-    private fun showOverlay() {
-        if (overlayView != null) return
+    private fun showOverlay(): Boolean {
+        if (overlayView != null) return true
         val density = resources.displayMetrics.density
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -118,9 +123,12 @@ class SafeGoWarningOverlayService : Service() {
             gravity = Gravity.TOP
             y = (36 * density).toInt()
         }
-        try { windowManager?.addView(panel, params) } catch (_: Exception) {
+        return try {
+            windowManager?.addView(panel, params)
+            true
+        } catch (_: Exception) {
             overlayView = null
-            stopSelf()
+            false
         }
     }
 
@@ -136,6 +144,8 @@ class SafeGoWarningOverlayService : Service() {
             toneGenerator?.release()
         } catch (_: Exception) { }
         toneGenerator = null
+        try { activeVibrator?.cancel() } catch (_: Exception) { }
+        activeVibrator = null
         stopSelf()
     }
 
@@ -146,6 +156,8 @@ class SafeGoWarningOverlayService : Service() {
         overlayView = null
         try { toneGenerator?.release() } catch (_: Exception) { }
         toneGenerator = null
+        try { activeVibrator?.cancel() } catch (_: Exception) { }
+        activeVibrator = null
         super.onDestroy()
     }
 
