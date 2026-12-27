@@ -1,0 +1,194 @@
+package de.safego.app
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+import org.json.JSONArray
+import java.util.concurrent.Executors
+
+@Composable
+fun FamilyLocationSection(activity: MainActivity) {
+    val prefs = activity.getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+    var email by remember { mutableStateOf(prefs.getString("family_email", "") ?: "") }
+    var password by remember { mutableStateOf("") }
+    var token by remember { mutableStateOf(prefs.getString("supabase_access_token", "") ?: "") }
+    var pairingCode by remember { mutableStateOf("") }
+    var redeemCode by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf(if (token.isBlank()) "Mit SAFEGO-Konto anmelden oder neues Konto erstellen." else "SAFEGO-Konto ist angemeldet.") }
+    var busy by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
+    var locations by remember { mutableStateOf("") }
+    val executor = remember { Executors.newSingleThreadExecutor() }
+
+    DisposableEffect(Unit) {
+        onDispose { executor.shutdown() }
+    }
+
+    fun runBackend(action: () -> String) {
+        if (busy) return
+        busy = true
+        status = "Bitte warten …"
+        executor.execute {
+            val result = try { action() } catch (e: Exception) { "Fehler: ${e.message ?: "Verbindung fehlgeschlagen"}" }
+            activity.runOnUiThread {
+                status = result
+                busy = false
+            }
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2B43))
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("Familien-Standort", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            if (token.isBlank()) {
+                Text("Kind und Elternteil benötigen jeweils ein eigenes SAFEGO-Konto.", color = Color(0xFFB7C5D8))
+                OutlinedTextField(
+                    value = email, onValueChange = { email = it },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("E-Mail") }
+                )
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Passwort") }
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = !busy && email.contains("@") && password.length >= 6,
+                        onClick = {
+                            runBackend {
+                                SafeGoBackend.signUp(email, password)
+                                prefs.edit().putString("family_email", email.trim()).apply()
+                                "Konto erstellt. Falls Supabase eine E-Mail-Bestätigung verlangt, bestätige zuerst die E-Mail und melde dich danach an."
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Konto erstellen") }
+                    OutlinedButton(
+                        enabled = !busy && email.contains("@") && password.length >= 6,
+                        onClick = {
+                            runBackend {
+                                val session = SafeGoBackend.signIn(email, password)
+                                prefs.edit()
+                                    .putString("family_email", email.trim())
+                                    .putString("supabase_access_token", session.accessToken)
+                                    .putString("supabase_refresh_token", session.refreshToken)
+                                    .putString("supabase_user_id", session.userId)
+                                    .apply()
+                                token = session.accessToken
+                                "Angemeldet. Dieses Konto kann jetzt koppeln oder einen Standort freigeben."
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Anmelden") }
+                }
+            } else {
+                Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFFB7C5D8))
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        runBackend {
+                            val code = SafeGoBackend.createPairingCode(token)
+                            pairingCode = code
+                            "Kopplungscode erstellt. Er ist 10 Minuten gültig. Gib ihn nur dem gewünschten Elternteil."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Kopplungscode für Eltern erstellen") }
+                if (pairingCode.isNotBlank()) {
+                    Text("Dein Code: $pairingCode", color = Color(0xFF52E0B5), style = MaterialTheme.typography.titleLarge)
+                }
+                OutlinedTextField(
+                    value = redeemCode, onValueChange = { redeemCode = it.uppercase().take(8) },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Code vom Kinder-Handy") }
+                )
+                OutlinedButton(
+                    enabled = !busy && redeemCode.length == 8,
+                    onClick = {
+                        runBackend {
+                            if (SafeGoBackend.redeemPairingCode(token, redeemCode)) {
+                                redeemCode = ""
+                                "Kind erfolgreich gekoppelt. Du kannst jetzt den freigegebenen Standort abrufen."
+                            } else "Code ungültig, abgelaufen oder bereits verwendet."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Kind koppeln") }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = !busy,
+                        onClick = {
+                            if (!sharing && !activity.protectionEnabled) {
+                                status = "Bitte zuerst den SAFEGO-Schutzmodus einschalten. Die Standortfreigabe wird dann sichtbar im Hintergrund aktualisiert."
+                            } else if (sharing) {
+                                runBackend {
+                                    SafeGoBackend.stopSharing(token)
+                                    prefs.edit().putBoolean("family_sharing_enabled", false).apply()
+                                    sharing = false
+                                    "Standortfreigabe beendet."
+                                }
+                            } else {
+                                prefs.edit().putBoolean("family_sharing_enabled", true).apply()
+                                sharing = true
+                                status = "Standortfreigabe eingeschaltet. SAFEGO muss im Schutzmodus aktiv bleiben."
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(if (sharing) "Freigabe beenden" else "Standort teilen") }
+                    OutlinedButton(
+                        enabled = !busy,
+                        onClick = {
+                            runBackend {
+                                val response = SafeGoBackend.getFamilyLocations(token)
+                                val array = JSONObject(response).optJSONArray("raw") ?: JSONArray()
+                                locations = response
+                                if (array.length() == 0) "Noch kein aktueller Standort freigegeben."
+                                else {
+                                    val first = array.getJSONObject(0)
+                                    val lat = first.getDouble("latitude")
+                                    val lon = first.getDouble("longitude")
+                                    activity.runOnUiThread {
+                                        val map = Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=$lat,$lon"))
+                                        activity.startActivity(map)
+                                    }
+                                    "Standort auf der Karte geöffnet. Aktualisiert: ${first.optString("updated_at")}"
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Standort ansehen") }
+                }
+                OutlinedButton(
+                    onClick = {
+                        prefs.edit().remove("supabase_access_token").remove("supabase_refresh_token")
+                            .remove("supabase_user_id").putBoolean("family_sharing_enabled", false).apply()
+                        token = ""
+                        sharing = false
+                        pairingCode = ""
+                        status = "Abgemeldet."
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Abmelden") }
+            }
+            Text(status, color = Color(0xFF52E0B5), style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Standort wird nur nach bewusster Freigabe geteilt. Die Freigabe ist sichtbar und kann hier beendet werden. Bei fehlendem Netz oder GPS kann der angezeigte Standort veraltet sein.",
+                color = Color(0xFF9AA9C0), style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
