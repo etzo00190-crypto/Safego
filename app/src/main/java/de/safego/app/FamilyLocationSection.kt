@@ -30,7 +30,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
     var pairingCode by remember { mutableStateOf("") }
     var redeemCode by remember { mutableStateOf("") }
     var familyRole by remember { mutableStateOf(prefs.getString("family_role", "") ?: "") }
-    var status by remember { mutableStateOf(if (token.isBlank()) "Mit GoSafe-Konto anmelden oder neues Konto erstellen." else "GoSafe-Konto ist angemeldet.") }
+    var status by remember { mutableStateOf(if (token.isBlank()) "Mit SAFEGO-Konto anmelden oder neues Konto erstellen." else "SAFEGO-Konto ist angemeldet.") }
     var busy by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
     var locations by remember { mutableStateOf("") }
@@ -60,7 +60,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                 (lastTransferAt == 0L || System.currentTimeMillis() - lastTransferAt > 45000L)) {
                 transferState = "lost"
                 if (lastUploadError.isBlank()) {
-                    lastUploadError = "Keine aktuelle Standortübertragung bestätigt. GoSafe wartet auf einen neuen GPS-Fix."
+                    lastUploadError = "Keine aktuelle Standortübertragung bestätigt. SAFEGO wartet auf einen neuen GPS-Fix."
                 }
             }
             kotlinx.coroutines.delay(2000L)
@@ -84,7 +84,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                     familyRole = role
                     prefs.edit().putString("family_role", role).apply()
                 }
-                val counterpart = linked.optString("linked_email").ifBlank { "GoSafe-Konto" }
+                val counterpart = linked.optString("linked_email").ifBlank { "SAFEGO-Konto" }
                 familySummary = if (role == "parent") {
                     "Elternteil · Verbundenes Kinderkonto: $counterpart"
                 } else {
@@ -122,7 +122,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                 val message = when {
                     row == null -> "Noch keine Familienkopplung für dieses Elternkonto gefunden."
                     locationStatus == "sharing_disabled" -> "Kinderkonto verbunden – Standortfreigabe auf dem Kindergerät ist serverseitig ausgeschaltet."
-                    locationStatus == "no_location" -> "Standortfreigabe aktiv – GoSafe hat noch keine GPS-Position vom Kindergerät erhalten."
+                    locationStatus == "no_location" -> "Standortfreigabe aktiv – SAFEGO hat noch keine GPS-Position vom Kindergerät erhalten."
                     locationStatus == "location_not_shared" -> "GPS-Position vorhanden, aber nicht zur Familienfreigabe freigegeben."
                     locationStatus == "available" -> {
                         val updatedAt = row.optString("updated_at")
@@ -202,7 +202,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             activity.runOnUiThread {
                                 premiumStatus = if (state == "cancelled") "Gekündigt – bis Laufzeitende aktiv" else "Aktiv"
                                 premiumPeriodEnd = result.optString("periodEndsAt")
-                                status = "Kauf erfolgreich geprüft. GoSafe Family Premium ist aktiv."
+                                status = "Kauf erfolgreich geprüft. SAFEGO Family Premium ist aktiv."
                             }
                             billingRef.value?.acknowledgeVerifiedPurchase(purchaseToken) { acknowledged ->
                                 activity.runOnUiThread {
@@ -317,7 +317,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
         val granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) enableFamilySharing()
-        else status = "Standortfreigabe nicht aktiviert: GoSafe benötigt die Standortberechtigung."
+        else status = "Standortfreigabe nicht aktiviert: SAFEGO benötigt die Standortberechtigung."
     }
 
     Card(
@@ -327,7 +327,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (!subscriptionOnly) {
-            Text("Wer richtet GoSafe ein?", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Text("Wer richtet SAFEGO ein?", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Text("Wähle aus, welches Gerät du gerade einrichtest. Die Auswahl kannst du später ändern.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
@@ -423,7 +423,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         Text("Letzte erfolgreiche Übertragung: " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(lastTransferAt)), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                     }
                     if (transferState == "lost") {
-                        Text("GoSafe versucht automatisch, die Verbindung wiederherzustellen. Bis dahin wird kein aktueller Standort geteilt.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                        Text("SAFEGO versucht automatisch, die Verbindung wiederherzustellen. Bis dahin wird kein aktueller Standort geteilt.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                         if (lastUploadError.isNotBlank()) {
                             Text("Letzter Übertragungsfehler: $lastUploadError", color = Color(0xFFD04444), style = MaterialTheme.typography.bodySmall)
                         }
@@ -445,7 +445,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         onClick = {
                             val parts = parentLocationCoordinates.split(",")
                             if (parts.size == 2) {
-                                val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${parts[0]},${parts[1]}?q=${parts[0]},${parts[1]}(GoSafe-Kinderstandort)"))
+                                val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${parts[0]},${parts[1]}?q=${parts[0]},${parts[1]}(SAFEGO-Kinderstandort)"))
                                 activity.startActivity(mapIntent)
                             }
                         },
@@ -457,7 +457,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
             if (subscriptionOnly) {
             Text("Familien-Standort", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
-            Text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses GoSafe-Konto, aber kein zweites Premium-Abo.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            Text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SAFEGO-Konto, aber kein zweites Premium-Abo.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             Text("Premium-Status: $premiumStatus", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             if (premiumPeriodEnd.isNotBlank()) {
                 Text("Laufzeitende: $premiumPeriodEnd", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
@@ -482,7 +482,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         billing.isProductAvailable(SafeGoBilling.MONTHLY_PRODUCT_ID),
                     onClick = {
                         if (accountId.isBlank()) {
-                            status = "Bitte einmal abmelden und erneut anmelden, damit GoSafe deine Konto-ID sicher zuordnen kann."
+                            status = "Bitte einmal abmelden und erneut anmelden, damit SAFEGO deine Konto-ID sicher zuordnen kann."
                         } else {
                             billing.launchPurchase(activity, accountId, SafeGoBilling.MONTHLY_PRODUCT_ID)
                         }
@@ -494,7 +494,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         billing.isProductAvailable(SafeGoBilling.YEARLY_PRODUCT_ID),
                     onClick = {
                         if (accountId.isBlank()) {
-                            status = "Bitte einmal abmelden und erneut anmelden, damit GoSafe deine Konto-ID sicher zuordnen kann."
+                            status = "Bitte einmal abmelden und erneut anmelden, damit SAFEGO deine Konto-ID sicher zuordnen kann."
                         } else {
                             billing.launchPurchase(activity, accountId, SafeGoBilling.YEARLY_PRODUCT_ID)
                         }
@@ -515,7 +515,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
             }
             }
             if (token.isBlank() && !subscriptionOnly) {
-                Text("Ein neues GoSafe-Konto kannst du unten auf der Startseite erstellen. Mit einem bestehenden Konto kannst du dich hier anmelden.", color = Color(0xFF63758D))
+                Text("Ein neues SAFEGO-Konto kannst du unten auf der Startseite erstellen. Mit einem bestehenden Konto kannst du dich hier anmelden.", color = Color(0xFF63758D))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
@@ -544,9 +544,9 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Anmelden") }
             } else if (token.isBlank() && subscriptionOnly) {
-                Text("Bitte melde dich zuerst im Reiter Familie mit deinem GoSafe-Konto an. Dein Anmeldestatus gilt anschließend auch hier für die Abo-Verwaltung.", color = Color(0xFF63758D))
+                Text("Bitte melde dich zuerst im Reiter Familie mit deinem SAFEGO-Konto an. Dein Anmeldestatus gilt anschließend auch hier für die Abo-Verwaltung.", color = Color(0xFF63758D))
             } else {
-                Text("Angemeldet als ${prefs.getString("family_email", "GoSafe Nutzer")}", color = Color(0xFF63758D))
+                Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFF63758D))
                 if (subscriptionOnly) {
                 OutlinedButton(
                     enabled = !busy,
@@ -662,7 +662,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                                     if (locationStatus != "available") {
                                         when (locationStatus) {
                                             "sharing_disabled" -> "Das Kinderkonto ist verbunden, aber die Standortfreigabe ist serverseitig ausgeschaltet."
-                                            "no_location" -> "Die Freigabe ist aktiv, aber GoSafe hat noch keine GPS-Position vom Kinder-Handy erhalten."
+                                            "no_location" -> "Die Freigabe ist aktiv, aber SAFEGO hat noch keine GPS-Position vom Kinder-Handy erhalten."
                                             "location_not_shared" -> "Eine Position ist gespeichert, aber nicht zur Familienfreigabe freigegeben."
                                             else -> "Der Standortstatus konnte nicht eindeutig bestimmt werden."
                                         }
@@ -706,7 +706,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                     onClick = { showDeleteAccountDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80))
-                ) { Text("GoSafe-Konto endgültig löschen") }
+                ) { Text("SAFEGO-Konto endgültig löschen") }
                 OutlinedButton(
                     enabled = !busy,
                     onClick = {
@@ -757,7 +757,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
             title = { Text("Konto endgültig löschen?") },
             text = {
                 Text(
-                    "Dein GoSafe-Konto wird dauerhaft gelöscht. Familienverbindungen und gespeicherte Standortfreigaben werden entfernt; zugehörige Kontodaten werden gelöscht, soweit sie dem Konto zugeordnet sind. Diese Aktion kann nicht rückgängig gemacht werden. Ein Google-Play-Abo wird dadurch NICHT automatisch gekündigt – kündige es vorher separat in Google Play."
+                    "Dein SAFEGO-Konto wird dauerhaft gelöscht. Familienverbindungen und gespeicherte Standortfreigaben werden entfernt; zugehörige Kontodaten werden gelöscht, soweit sie dem Konto zugeordnet sind. Diese Aktion kann nicht rückgängig gemacht werden. Ein Google-Play-Abo wird dadurch NICHT automatisch gekündigt – kündige es vorher separat in Google Play."
                 )
             },
             confirmButton = {
@@ -788,7 +788,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                                 premiumPeriodEnd = ""
                                 premiumShared = false
                             }
-                            "Dein GoSafe-Konto wurde gelöscht. Du bist abgemeldet."
+                            "Dein SAFEGO-Konto wurde gelöscht. Du bist abgemeldet."
                         }
                     }
                 ) { Text("Endgültig löschen", color = Color(0xFFFF8A80)) }
