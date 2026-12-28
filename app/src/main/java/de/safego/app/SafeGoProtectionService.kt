@@ -79,7 +79,18 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 recoveryFixCount = 0
                 lastRecoveryFixAt = 0L
                 latestLocation = null
-                updateNotification("Standortsignal fehlt oder ist zu ungenau – Prüfung pausiert")
+                val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+                if (prefs.getBoolean("family_sharing_enabled", false)) {
+                    // Do not leave an old successful upload looking like a live transfer.
+                    prefs.edit()
+                        .putString("family_connection_state", "lost")
+                        .putString("family_last_upload_error", "Keine aktuelle GPS-Position verfügbar. SAFEGO wartet auf einen gültigen Standort-Fix.")
+                        .apply()
+                    familyConnectionLost = true
+                    mainHandler.removeCallbacks(familyUploadRetry)
+                    mainHandler.postDelayed(familyUploadRetry, 10000L)
+                }
+                updateNotification("Standortsignal fehlt oder ist zu ungenau – Standortübertragung pausiert")
             }
             mainHandler.postDelayed(this, 10000L)
         }
