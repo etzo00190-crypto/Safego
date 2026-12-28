@@ -45,7 +45,7 @@ fun AccountRegistrationSection(activity: MainActivity) {
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("SAFEGO-Konto erstellen", color = Color(0xFF183153), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(AppLanguage.text("SAFEGO-Konto erstellen"), color = Color(0xFF183153), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             Text(
                 "Erstelle hier dein Konto. Danach kannst du dich im Elternbereich anmelden und Familienmitglieder verbinden.",
                 color = Color(0xFF63758D),
@@ -56,14 +56,14 @@ fun AccountRegistrationSection(activity: MainActivity) {
                 onValueChange = { email = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("E-Mail") }
+                label = { Text(AppLanguage.text("E-Mail")) }
             )
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("Passwort (mindestens 6 Zeichen)") }
+                label = { Text(AppLanguage.text("Passwort (mindestens 6 Zeichen)")) }
             )
             Button(
                 enabled = !busy && email.contains("@") && password.length >= 6,
