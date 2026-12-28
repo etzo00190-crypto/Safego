@@ -71,6 +71,10 @@ fun FamilyLocationSection(activity: MainActivity) {
             } else {
                 familyConnected = true
                 val role = linked.optString("family_role")
+                if (role == "parent" || role == "child") {
+                    familyRole = role
+                    prefs.edit().putString("family_role", role).apply()
+                }
                 val counterpart = linked.optString("linked_email").ifBlank { "SAFEGO-Konto" }
                 familySummary = if (role == "parent") {
                     "Elternteil · Verbundenes Kinderkonto: $counterpart"
