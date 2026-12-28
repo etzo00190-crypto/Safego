@@ -132,7 +132,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                         java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm:ss", java.util.Locale.GERMANY)
                             .withZone(java.time.ZoneId.systemDefault()).format(Instant.parse(updatedAt))
                     } catch (_: Exception) { "Zeitpunkt unbekannt" }
-                    "Koordinaten: $lat, $lon\\nLetzte Übertragung: $timeLabel\\nGPS-Genauigkeit: " +
+                    "Koordinaten: $lat, $lon\nLetzte Übertragung: $timeLabel\nGPS-Genauigkeit: " +
                         if (accuracy.isFinite()) "ca. ${accuracy.toInt()} m" else "unbekannt"
                 } else ""
                 activity.runOnUiThread {
@@ -621,7 +621,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                     val staleWarning = if (ageSeconds > 120) "Standort möglicherweise veraltet." else "Standort vor weniger als 2 Minuten aktualisiert."
                                     val accuracyLabel = if (accuracy >= 0) "GPS-Genauigkeit: etwa " + accuracy.toInt() + " m." else "GPS-Genauigkeit unbekannt."
                                     activity.runOnUiThread {
-                                        locations = "Letzter Standort: $lat, $lon\\nAktualisierung: $timeLabel\\n$accuracyLabel\\n$staleWarning"
+                                        locations = "Letzter Standort: $lat, $lon\nAktualisierung: $timeLabel\n$accuracyLabel\n$staleWarning"
                                         val map = Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=$lat,$lon"))
                                         activity.startActivity(map)
                                     }
