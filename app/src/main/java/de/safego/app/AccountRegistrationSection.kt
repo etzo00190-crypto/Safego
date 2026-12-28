@@ -17,8 +17,24 @@ fun AccountRegistrationSection(activity: MainActivity) {
     var password by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var accountCreated by remember { mutableStateOf(prefs.getBoolean("account_created", false)) }
+    var accountCreated by remember {
+        mutableStateOf(
+            prefs.getBoolean("account_created", false) ||
+                !SafeGoTokenStore.get(activity, "supabase_access_token").isNullOrBlank() ||
+                !SafeGoTokenStore.get(activity, "supabase_refresh_token").isNullOrBlank()
+        )
+    }
     val executor = remember { Executors.newSingleThreadExecutor() }
+
+    LaunchedEffect(Unit) {
+        while (!accountCreated) {
+            val hasAccount = prefs.getBoolean("account_created", false) ||
+                !SafeGoTokenStore.get(activity, "supabase_access_token").isNullOrBlank() ||
+                !SafeGoTokenStore.get(activity, "supabase_refresh_token").isNullOrBlank()
+            if (hasAccount) accountCreated = true
+            kotlinx.coroutines.delay(1000L)
+        }
+    }
 
     if (!accountCreated) Card(
         modifier = Modifier.fillMaxWidth(),
