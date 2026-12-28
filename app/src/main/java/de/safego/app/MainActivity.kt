@@ -115,7 +115,9 @@ class MainActivity : ComponentActivity() {
         overlayPermissionGranted = Settings.canDrawOverlays(this)
         protectionEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE).getBoolean("protection_enabled", false)
         setContent { SafeGoScreen(this) }
-        if (protectionEnabled) {
+        val familySharingEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE)
+            .getBoolean("family_sharing_enabled", false)
+        if (protectionEnabled || familySharingEnabled) {
             val serviceIntent = Intent(this, SafeGoProtectionService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
             else startService(serviceIntent)
