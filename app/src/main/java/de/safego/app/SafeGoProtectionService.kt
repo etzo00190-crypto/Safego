@@ -83,7 +83,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 locationWarningShown = true
                 recoveryFixCount = 0
                 lastRecoveryFixAt = 0L
-                latestLocation = null
+                if (!sharingEnabled || familyLocationStale) latestLocation = null
                 val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
                 if (sharingEnabled && familyLocationStale) {
                     // A coarse but recent network location is still valid for family sharing.
