@@ -375,7 +375,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         Text(if (familyConnected) "●" else "○", color = if (familyConnected) Color(0xFF16A98D) else Color(0xFF8A9AB0))
                         Text(if (familyConnected) "Familienmitglied verbunden" else "Noch nicht verbunden", color = Color(0xFF183153), style = MaterialTheme.typography.titleSmall)
                     }
-                    Text(familySummary, color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                    Text(AppLanguage.text(familySummary), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(
                         enabled = !busy && token.isNotBlank(),
                         onClick = {
@@ -648,7 +648,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             }
                         },
                         modifier = Modifier.weight(1f)
-                    ) { Text(if (sharing) "Freigabe beenden" else "Standort teilen") }
+                    ) { Text(if (sharing) AppLanguage.text("Freigabe beenden") else AppLanguage.text("Standort teilen")) }
                     OutlinedButton(
                         enabled = !busy,
                         onClick = {
@@ -744,9 +744,9 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                 )
             }
             }
-            Text(status, color = Color(0xFF16A98D), style = MaterialTheme.typography.bodySmall)
+            Text(AppLanguage.text(status), color = Color(0xFF16A98D), style = MaterialTheme.typography.bodySmall)
             Text(
-                "Standort wird nur nach bewusster Freigabe geteilt. Die Freigabe ist sichtbar und kann hier beendet werden. Bei fehlendem Netz oder GPS kann der angezeigte Standort veraltet sein.",
+                AppLanguage.text("Standort wird nur nach bewusster Freigabe geteilt. Die Freigabe ist sichtbar und kann hier beendet werden. Bei fehlendem Netz oder GPS kann der angezeigte Standort veraltet sein."),
                 color = Color(0xFF71829A), style = MaterialTheme.typography.bodySmall
             )
         }
@@ -757,7 +757,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
             title = { Text(AppLanguage.text("Konto endgültig löschen?")) },
             text = {
                 Text(
-                    "Dein SafeguardX-Konto wird dauerhaft gelöscht. Familienverbindungen und gespeicherte Standortfreigaben werden entfernt; zugehörige Kontodaten werden gelöscht, soweit sie dem Konto zugeordnet sind. Diese Aktion kann nicht rückgängig gemacht werden. Ein Google-Play-Abo wird dadurch NICHT automatisch gekündigt – kündige es vorher separat in Google Play."
+                    AppLanguage.text("Dein SafeguardX-Konto wird dauerhaft gelöscht. Familienverbindungen und gespeicherte Standortfreigaben werden entfernt; zugehörige Kontodaten werden gelöscht, soweit sie dem Konto zugeordnet sind. Diese Aktion kann nicht rückgängig gemacht werden. Ein Google-Play-Abo wird dadurch NICHT automatisch gekündigt – kündige es vorher separat in Google Play.")
                 )
             },
             confirmButton = {
