@@ -172,7 +172,7 @@ object AppLanguage {
         "Bitte zuerst das Einblenden über anderen Apps erlauben." to "Please allow display over other apps first.",
         "Noch kein Standort abgerufen." to "No location retrieved yet.",
         "Standortberechtigung erteilt." to "Location permission granted.",
-        "Standortberechtigung nicht erteilt." to "Location permission not granted."
+        "Standortberechtigung nicht erteilt." to "Location permission not granted.",
         "Premium-Status: $premiumStatus" to "Premium status: $premiumStatus",
         "Laufzeitende: $premiumPeriodEnd" to "Subscription end: $premiumPeriodEnd",
         "Elternteil · Verbundenes Kinderkonto: $counterpart" to "Parent · Connected child account: $counterpart",
