@@ -711,6 +711,9 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                                 .remove("supabase_user_id")
                                 .putBoolean("family_sharing_enabled", false)
                                 .apply()
+                            if (!prefs.getBoolean("protection_enabled", false)) {
+                                activity.stopService(Intent(activity, SafeGoProtectionService::class.java))
+                            }
                             SafeGoTokenStore.remove(activity, "supabase_access_token")
                             SafeGoTokenStore.remove(activity, "supabase_refresh_token")
                             activity.runOnUiThread {
@@ -757,13 +760,13 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         runBackend {
                             SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.deleteMyAccount(freshToken) }
                             activity.runOnUiThread {
-                                activity.updateProtectionMode(false)
                                 prefs.edit()
                                     .remove("supabase_user_id")
                                     .remove("family_email")
                                     .remove("emergency_contact")
                                     .putBoolean("family_sharing_enabled", false)
                                     .apply()
+                                activity.updateProtectionMode(false)
                                 SafeGoTokenStore.remove(activity, "supabase_access_token")
                                 SafeGoTokenStore.remove(activity, "supabase_refresh_token")
                                 token = ""
