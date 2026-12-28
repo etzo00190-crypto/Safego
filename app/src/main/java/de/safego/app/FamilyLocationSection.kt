@@ -292,7 +292,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                             transferState == "connected" -> "● Standort wird übertragen"
                             transferState == "lost" -> "● Verbindung unterbrochen – erneuter Versuch läuft"
                             transferState == "connecting" -> "● Verbindung wird hergestellt …"
-                            else -> "Standortübertragung wartet auf den Schutzmodus"
+                            else -> "Standortfreigabe wird gestartet …"
                         },
                         color = when (transferState) {
                             "connected" -> Color(0xFF13866F)
@@ -471,12 +471,13 @@ fun FamilyLocationSection(activity: MainActivity) {
                     Button(
                         enabled = !busy,
                         onClick = {
-                            if (!sharing && !activity.protectionEnabled) {
-                                status = "Bitte zuerst den SAFEGO-Schutzmodus einschalten. Die Standortfreigabe wird dann sichtbar im Hintergrund aktualisiert."
-                            } else if (sharing) {
+                            if (sharing) {
                                 runBackend {
                                     SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.stopSharing(freshToken) }
                                     prefs.edit().putBoolean("family_sharing_enabled", false).apply()
+                                    if (!activity.protectionEnabled) {
+                                        activity.stopService(Intent(activity, SafeGoProtectionService::class.java))
+                                    }
                                     activity.runOnUiThread { sharing = false }
                                     "Standortfreigabe beendet."
                                 }
@@ -486,8 +487,14 @@ fun FamilyLocationSection(activity: MainActivity) {
                                         throw IllegalStateException("Der Server konnte die Standortfreigabe nicht aktivieren.")
                                     }
                                     prefs.edit().putBoolean("family_sharing_enabled", true).apply()
+                                    val serviceIntent = Intent(activity, SafeGoProtectionService::class.java)
+                                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                        activity.startForegroundService(serviceIntent)
+                                    } else {
+                                        activity.startService(serviceIntent)
+                                    }
                                     activity.runOnUiThread { sharing = true }
-                                    "Standortfreigabe eingeschaltet. SAFEGO muss im Schutzmodus aktiv bleiben."
+                                    "Standortfreigabe eingeschaltet. Der Standort wird jetzt auch ohne Schutzmodus im Hintergrund geteilt."
                                 }
                             }
                         },
@@ -499,7 +506,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                             runBackend {
                                 val response = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getFamilyLocations(freshToken) }
                                 val array = JSONObject(response).optJSONArray("raw") ?: JSONArray()
-                                if (array.length() == 0) "Noch kein Standort freigegeben. Das Kinder-Handy muss die Freigabe einschalten und SAFEGO im Schutzmodus aktiv lassen."
+                                if (array.length() == 0) "Noch kein Standort freigegeben. Das Kinder-Handy muss die Standortfreigabe einschalten und eine aktuelle Standortposition liefern."
                                 else {
                                     val first = array.getJSONObject(0)
                                     val lat = first.getDouble("latitude")
