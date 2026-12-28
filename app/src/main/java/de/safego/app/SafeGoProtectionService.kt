@@ -99,7 +99,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     // A coarse but recent network location is still valid for family sharing.
                     prefs.edit()
                         .putString("family_connection_state", "lost")
-                        .putString("family_last_upload_error", "Keine aktuelle Standortposition verfügbar. SAFEGO wartet auf GPS oder Netzwerkstandort.")
+                        .putString("family_last_upload_error", "Keine aktuelle Standortposition verfügbar. SafeguardX wartet auf GPS oder Netzwerkstandort.")
                         .apply()
                     familyConnectionLost = true
                     mainHandler.removeCallbacks(familyUploadRetry)
@@ -197,7 +197,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) {
             setGpsStatus("permission")
-            updateNotification("Standortberechtigung fehlt – bitte SAFEGO öffnen")
+            updateNotification("Standortberechtigung fehlt – bitte SafeguardX öffnen")
             return
         }
         try {
@@ -249,7 +249,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 recoveryFixCount = 0
                 lastRecoveryFixAt = 0L
                 setGpsStatus("stable")
-                updateNotification("Standortsignal stabil – SAFEGO prüft weiter")
+                updateNotification("Standortsignal stabil – SafeguardX prüft weiter")
             } else {
                 setGpsStatus("recovering")
                 updateNotification("Standortsignal wird geprüft – bitte kurz warten")
@@ -274,7 +274,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         recoveryFixCount = 0
         lastRecoveryFixAt = 0L
         setGpsStatus("waiting")
-        updateNotification("Standortanbieter verfügbar – SAFEGO wartet auf stabiles Signal")
+        updateNotification("Standortanbieter verfügbar – SafeguardX wartet auf stabiles Signal")
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -282,7 +282,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             walking = true
             mainHandler.removeCallbacks(walkingTimeout)
             mainHandler.postDelayed(walkingTimeout, 8000L)
-            updateNotification("Gehen erkannt – SAFEGO prüft die Umgebung")
+            updateNotification("Gehen erkannt – SafeguardX prüft die Umgebung")
             latestLocation?.let { checkNearbyRoad(it) }
         }
     }
@@ -298,7 +298,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             var uploadError = "Unbekannter Übertragungsfehler"
             try {
                 val token = SafeGoTokenStore.get(this, "supabase_access_token")
-                    ?: throw IllegalStateException("SAFEGO-Sitzung fehlt. Bitte das Kinderkonto erneut anmelden.")
+                    ?: throw IllegalStateException("SafeguardX-Sitzung fehlt. Bitte das Kinderkonto erneut anmelden.")
                 val uploadSucceeded = SafeGoBackend.withFreshSession(this, token) { freshToken ->
                     SafeGoBackend.updateLocation(freshToken, location.latitude, location.longitude, location.accuracy)
                 }
@@ -357,7 +357,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     connectTimeout = 8000
                     readTimeout = 8000
                     requestMethod = "GET"
-                    setRequestProperty("User-Agent", "SAFEGO-Android/1.0")
+                    setRequestProperty("User-Agent", "SafeguardX-Android/1.0")
                 }
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
                 connection.disconnect()
@@ -418,8 +418,8 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "SAFEGO Schutzmodus", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Zeigt an, dass SAFEGO im Hintergrund aktiv ist."
+            val channel = NotificationChannel(CHANNEL_ID, "SafeguardX Schutzmodus", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Zeigt an, dass SafeguardX im Hintergrund aktiv ist."
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -447,7 +447,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             sharingEnabled -> "Standortfreigabe aktiv"
             else -> message
         }
-        return builder.setContentTitle("SAFEGO")
+        return builder.setContentTitle("SafeguardX")
             .setContentText(status)
             .setStyle(Notification.BigTextStyle().bigText("$status\n$message"))
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
