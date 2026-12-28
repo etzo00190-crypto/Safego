@@ -84,7 +84,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             // especially important for family sharing when the phone is still.
             if (sharingEnabled && familyLocationStale && now - lastLocationRestartAt >= 60000L) {
                 lastLocationRestartAt = now
-                try { locationManager.removeUpdates(this) } catch (_: Exception) { }
+                try { locationManager.removeUpdates(this@SafeGoProtectionService) } catch (_: Exception) { }
                 locationStartedAt = now
                 startLocationUpdates()
             }
