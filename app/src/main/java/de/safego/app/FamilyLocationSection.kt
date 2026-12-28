@@ -182,28 +182,6 @@ fun FamilyLocationSection(activity: MainActivity) {
         }
     }
 
-    LaunchedEffect(activity.protectionEnabled, sharing, token, busy) {
-        if (!activity.protectionEnabled && sharing && !busy) {
-            runBackend {
-                var serverStopped = true
-                if (token.isNotBlank()) {
-                    try {
-                        SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.stopSharing(freshToken) }
-                    } catch (_: Exception) {
-                        serverStopped = false
-                    }
-                }
-                prefs.edit().putBoolean("family_sharing_enabled", false).apply()
-                activity.runOnUiThread { sharing = false }
-                if (serverStopped) {
-                    "Schutzmodus ausgeschaltet. Die Familien-Standortfreigabe wurde automatisch beendet."
-                } else {
-                    "Schutzmodus ausgeschaltet. Die Freigabe wurde lokal beendet; der Server konnte nicht erreicht werden."
-                }
-            }
-        }
-    }
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
