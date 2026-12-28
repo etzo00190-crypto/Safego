@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
         overlayPermissionGranted = Settings.canDrawOverlays(this)
         protectionEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE).getBoolean("protection_enabled", false)
         prepareAdConsent()
+        AppLanguage.initialize(this)
         setContent { SafeGoScreen(this) }
         val familySharingEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE)
             .getBoolean("family_sharing_enabled", false)
@@ -424,7 +425,7 @@ private fun SafeGoScreen(activity: MainActivity) {
         if (showPrivacyDialog) {
             AlertDialog(
                 onDismissRequest = { showPrivacyDialog = false },
-                title = { Text("Datenschutz – SafeguardX") },
+                title = { Text(AppLanguage.text("Datenschutz – SafeguardX")) },
                 text = {
                     Column(
                         modifier = Modifier
@@ -437,28 +438,28 @@ private fun SafeGoScreen(activity: MainActivity) {
                             color = Ink
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("SafeguardX kann je nach Nutzung Standortdaten, Kontodaten und eine freiwillig hinterlegte Notfallkontakt-Telefonnummer verarbeiten.")
+                        Text(AppLanguage.text("SafeguardX kann je nach Nutzung Standortdaten, Kontodaten und eine freiwillig hinterlegte Notfallkontakt-Telefonnummer verarbeiten."))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Standort: Die Standortfunktion kann die Position des Geräts verwenden, um die experimentelle Prüfung kartierter Straßen in der Nähe zu ermöglichen. Bei aktivierter Familienfreigabe wird der Standort an das verknüpfte Familienkonto übertragen.")
+                        Text(AppLanguage.text("Standort: Die Standortfunktion kann die Position des Geräts verwenden, um die experimentelle Prüfung kartierter Straßen in der Nähe zu ermöglichen. Bei aktivierter Familienfreigabe wird der Standort an das verknüpfte Familienkonto übertragen."))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Konto und Familie: Für die Familienfunktionen werden Anmeldedaten und Informationen zur Familienverknüpfung über den SafeguardX-Backenddienst verarbeitet.")
+                        Text(AppLanguage.text("Konto und Familie: Für die Familienfunktionen werden Anmeldedaten und Informationen zur Familienverknüpfung über den SafeguardX-Backenddienst verarbeitet."))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Notfallfunktionen: Die Notfallkontakt-Nummer wird lokal auf dem Gerät gespeichert. Anrufe und SMS werden nur vorbereitet; der Nutzer bestätigt sie selbst.")
+                        Text(AppLanguage.text("Notfallfunktionen: Die Notfallkontakt-Nummer wird lokal auf dem Gerät gespeichert. Anrufe und SMS werden nur vorbereitet; der Nutzer bestätigt sie selbst."))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Die Umgebungswarnungen nutzen experimentelle OpenStreetMap-Kartendaten. Sie können Straßen, Kreuzungen oder Querungsstellen übersehen oder Fehlalarme auslösen. Sie messen keinen Live-Verkehr und erkennen keine sichere Gehwegkante. GPS-Ausfall und Unterbrechungen der Familien-Standortübertragung werden separat gemeldet.")
+                        Text(AppLanguage.text("Die Umgebungswarnungen nutzen experimentelle OpenStreetMap-Kartendaten. Sie können Straßen, Kreuzungen oder Querungsstellen übersehen oder Fehlalarme auslösen. Sie messen keinen Live-Verkehr und erkennen keine sichere Gehwegkante. GPS-Ausfall und Unterbrechungen der Familien-Standortübertragung werden separat gemeldet."))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Diese Hinweise sind noch nicht die vollständige, veröffentlichungsfertige Datenschutzerklärung. Betreiberangaben, konkrete Speicherfristen, Dienstleister, Hosting-Standorte und Betroffenenrechte müssen vor Veröffentlichung ergänzt und rechtlich geprüft werden.")
+                        Text(AppLanguage.text("Diese Hinweise sind noch nicht die vollständige, veröffentlichungsfertige Datenschutzerklärung. Betreiberangaben, konkrete Speicherfristen, Dienstleister, Hosting-Standorte und Betroffenenrechte müssen vor Veröffentlichung ergänzt und rechtlich geprüft werden."))
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showPrivacyDialog = false }) { Text("Schließen") }
+                    TextButton(onClick = { showPrivacyDialog = false }) { Text(AppLanguage.text("Schließen")) }
                 }
             )
         }
         if (showImpressumDialog) {
             AlertDialog(
                 onDismissRequest = { showImpressumDialog = false },
-                title = { Text("Impressum – SafeguardX") },
+                title = { Text(AppLanguage.text("Impressum – SafeguardX")) },
                 text = {
                     Column(
                         modifier = Modifier
@@ -471,26 +472,26 @@ private fun SafeGoScreen(activity: MainActivity) {
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Angaben gemäß § 5 DDG")
+                        Text(AppLanguage.text("Angaben gemäß § 5 DDG"))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Anbieter / verantwortliche Stelle: [Name oder Unternehmen]")
-                        Text("Anschrift: [Vollständige ladungsfähige Anschrift]")
-                        Text("Kontakt: [E-Mail-Adresse]")
+                        Text(AppLanguage.text("Anbieter / verantwortliche Stelle: [Name oder Unternehmen]"))
+                        Text(AppLanguage.text("Anschrift: [Vollständige ladungsfähige Anschrift]"))
+                        Text(AppLanguage.text("Kontakt: [E-Mail-Adresse]"))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Weitere Angaben, soweit gesetzlich erforderlich (zum Beispiel Vertretungsberechtigte, Register und Umsatzsteuer-ID): [Vor Veröffentlichung ergänzen]")
+                        Text(AppLanguage.text("Weitere Angaben, soweit gesetzlich erforderlich (zum Beispiel Vertretungsberechtigte, Register und Umsatzsteuer-ID): [Vor Veröffentlichung ergänzen]"))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Diese Angaben sind Platzhalter und kein vollständiges Impressum. Vor Veröffentlichung müssen die tatsächlichen Anbieterangaben eingetragen und rechtlich geprüft werden.")
+                        Text(AppLanguage.text("Diese Angaben sind Platzhalter und kein vollständiges Impressum. Vor Veröffentlichung müssen die tatsächlichen Anbieterangaben eingetragen und rechtlich geprüft werden."))
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showImpressumDialog = false }) { Text("Schließen") }
+                    TextButton(onClick = { showImpressumDialog = false }) { Text(AppLanguage.text("Schließen")) }
                 }
             )
         }
         if (showAllSafetyEventsDialog) {
             AlertDialog(
                 onDismissRequest = { showAllSafetyEventsDialog = false },
-                title = { Text("Sicherheitsverlauf") },
+                title = { Text(AppLanguage.text("Sicherheitsverlauf")) },
                 text = {
                     Column(
                         modifier = Modifier
@@ -499,14 +500,14 @@ private fun SafeGoScreen(activity: MainActivity) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (allSafetyEvents.isEmpty()) {
-                            Text("Noch keine Sicherheitsmeldungen vorhanden.", color = Muted)
+                            Text(AppLanguage.text("Noch keine Sicherheitsmeldungen vorhanden."), color = Muted)
                         } else {
                             allSafetyEvents.forEach { entry ->
                                 val parts = entry.split("|", limit = 2)
                                 val timestamp = parts.firstOrNull()?.toLongOrNull()
                                 val message = parts.getOrNull(1).orEmpty()
                                 Row(verticalAlignment = Alignment.Top) {
-                                    Text("●", color = if (message.startsWith("WARNUNG") || message.contains("unterbrochen")) WarningRed else Mint)
+                                    Text(AppLanguage.text("●"), color = if (message.startsWith("WARNUNG") || message.contains("unterbrochen")) WarningRed else Mint)
                                     Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
                                         Text(message, color = Ink, fontWeight = FontWeight.SemiBold)
                                         if (timestamp != null) {
@@ -523,15 +524,15 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showAllSafetyEventsDialog = false }) { Text("Schließen") }
+                    TextButton(onClick = { showAllSafetyEventsDialog = false }) { Text(AppLanguage.text("Schließen")) }
                 }
             )
         }
         if (showClearSafetyEventsDialog) {
             AlertDialog(
                 onDismissRequest = { showClearSafetyEventsDialog = false },
-                title = { Text("Meldungsverlauf löschen?") },
-                text = { Text("Möchtest du alle gespeicherten Sicherheitsmeldungen auf diesem Gerät löschen?") },
+                title = { Text(AppLanguage.text("Meldungsverlauf löschen?")) },
+                text = { Text(AppLanguage.text("Möchtest du alle gespeicherten Sicherheitsmeldungen auf diesem Gerät löschen?")) },
                 confirmButton = {
                     TextButton(onClick = {
                         activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
@@ -539,27 +540,27 @@ private fun SafeGoScreen(activity: MainActivity) {
                         recentSafetyEvents = emptyList()
                         allSafetyEvents = emptyList()
                         showClearSafetyEventsDialog = false
-                    }) { Text("Löschen", color = WarningRed) }
+                    }) { Text(AppLanguage.text("Löschen"), color = WarningRed) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showClearSafetyEventsDialog = false }) { Text("Abbrechen") }
+                    TextButton(onClick = { showClearSafetyEventsDialog = false }) { Text(AppLanguage.text("Abbrechen")) }
                 }
             )
         }
         if (showContactDialog) {
             AlertDialog(
                 onDismissRequest = { showContactDialog = false },
-                title = { Text("Notfallkontakt") },
+                title = { Text(AppLanguage.text("Notfallkontakt")) },
                 text = {
                     Column {
-                        Text("Telefonnummer mit Vorwahl eingeben, zum Beispiel +49 …")
+                        Text(AppLanguage.text("Telefonnummer mit Vorwahl eingeben, zum Beispiel +49 …"))
                         Spacer(modifier = Modifier.height(10.dp))
                         OutlinedTextField(
                             value = contactDraft,
                             onValueChange = { contactDraft = it },
                             singleLine = true,
-                            label = { Text("Telefonnummer") },
-                            placeholder = { Text("+49 123 456789") }
+                            label = { Text(AppLanguage.text("Telefonnummer")) },
+                            placeholder = { Text(AppLanguage.text("+49 123 456789")) }
                         )
                     }
                 },
@@ -569,47 +570,47 @@ private fun SafeGoScreen(activity: MainActivity) {
                         activity.getSharedPreferences("safego_settings", android.content.Context.MODE_PRIVATE)
                             .edit().putString("emergency_contact", contactNumber).apply()
                         showContactDialog = false
-                    }, enabled = contactDraft.trim().isNotEmpty()) { Text("Speichern") }
+                    }, enabled = contactDraft.trim().isNotEmpty()) { Text(AppLanguage.text("Speichern")) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showContactDialog = false }) { Text("Abbrechen") }
+                    TextButton(onClick = { showContactDialog = false }) { Text(AppLanguage.text("Abbrechen")) }
                 }
             )
         }
         if (showSosAlarmDialog) {
             AlertDialog(
                 onDismissRequest = { },
-                title = { Text("SOS-ALARM AKTIV") },
-                text = { Text("Der Alarmton und die Vibration laufen. Tippe auf „Alarm stoppen“, um beides zu beenden.") },
+                title = { Text(AppLanguage.text("SOS-ALARM AKTIV")) },
+                text = { Text(AppLanguage.text("Der Alarmton und die Vibration laufen. Tippe auf „Alarm stoppen“, um beides zu beenden.")) },
                 confirmButton = {
                     TextButton(onClick = {
                         activity.stopSosAlarm()
                         showSosAlarmDialog = false
-                    }) { Text("Alarm stoppen") }
+                    }) { Text(AppLanguage.text("Alarm stoppen")) }
                 }
             )
         }
         if (showSosDialog) {
             AlertDialog(
                 onDismissRequest = { showSosDialog = false },
-                title = { Text("Notruf 112") },
-                text = { Text("Bei akuter Gefahr wähle 112. Du kannst deinen Notfallkontakt anrufen oder eine SMS mit deinem Standort vorbereiten. SafeguardX öffnet dafür die passende App; du bestätigst Anruf oder Versand selbst.") },
+                title = { Text(AppLanguage.text("Notruf 112")) },
+                text = { Text(AppLanguage.text("Bei akuter Gefahr wähle 112. Du kannst deinen Notfallkontakt anrufen oder eine SMS mit deinem Standort vorbereiten. SafeguardX öffnet dafür die passende App; du bestätigst Anruf oder Versand selbst.")) },
                 confirmButton = {
                     Column(horizontalAlignment = Alignment.End) {
                         TextButton(onClick = {
                             showSosDialog = false
                             activity.startSosAlarm()
                             showSosAlarmDialog = true
-                        }) { Text("SOS-Alarm starten") }
+                        }) { Text(AppLanguage.text("SOS-Alarm starten")) }
                         TextButton(onClick = {
                             showSosDialog = false
                             activity.openEmergencyDialer()
-                        }) { Text("112 wählen") }
+                        }) { Text(AppLanguage.text("112 wählen")) }
                         if (contactNumber.isNotBlank()) {
                             TextButton(onClick = {
                                 showSosDialog = false
                                 activity.openContactDialer(contactNumber)
-                            }) { Text("Notfallkontakt anrufen") }
+                            }) { Text(AppLanguage.text("Notfallkontakt anrufen")) }
                             TextButton(onClick = {
                                 if (!locationPermissionGranted) {
                                     showSosDialog = false
@@ -618,12 +619,12 @@ private fun SafeGoScreen(activity: MainActivity) {
                                     showSosDialog = false
                                     activity.prepareLocationSms(contactNumber) { }
                                 }
-                            }) { Text("Standort per SMS senden") }
+                            }) { Text(AppLanguage.text("Standort per SMS senden")) }
                         }
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showSosDialog = false }) { Text("Abbrechen") }
+                    TextButton(onClick = { showSosDialog = false }) { Text(AppLanguage.text("Abbrechen")) }
                 }
             )
         }
@@ -678,8 +679,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Image(painter = painterResource(id = R.drawable.safego_logo), contentDescription = "SafeguardX Logo", modifier = Modifier.size(58.dp))
                     Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text("SafeguardX", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                        Text("SICHER UNTERWEGS. ZUSAMMEN.", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
+                        Text(AppLanguage.text("SafeguardX"), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                        Text(AppLanguage.text("SICHER UNTERWEGS. ZUSAMMEN."), color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
 
@@ -698,8 +699,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                     )
                 }
                 Spacer(modifier = Modifier.height(24.dp))
-                Text("Schön, dass du da bist!", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text("Dein Begleiter für unterwegs.", color = Muted, fontSize = 16.sp)
+                Text(AppLanguage.text("Schön, dass du da bist!"), color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text(AppLanguage.text("Dein Begleiter für unterwegs."), color = Muted, fontSize = 16.sp)
                 Spacer(modifier = Modifier.height(30.dp))
 
                 if (selectedTab == 0) {
@@ -711,7 +712,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Shield, contentDescription = null, tint = Blue)
-                            Text("  Sicherheitsstatus", color = Ink, fontWeight = FontWeight.SemiBold)
+                            Text(AppLanguage.text("  Sicherheitsstatus"), color = Ink, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
@@ -736,7 +737,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                         )
                         if (permissionDenied) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("SafeguardX benötigt die Bewegungs- und Mitteilungsberechtigungen, damit der Hintergrundschutz zuverlässig angezeigt werden kann.", color = Color(0xFFFFB4AB), fontSize = 12.sp)
+                            Text(AppLanguage.text("SafeguardX benötigt die Bewegungs- und Mitteilungsberechtigungen, damit der Hintergrundschutz zuverlässig angezeigt werden kann."), color = Color(0xFFFFB4AB), fontSize = 12.sp)
                         }
                     }
                 }
@@ -756,13 +757,13 @@ private fun SafeGoScreen(activity: MainActivity) {
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.Group, contentDescription = null, tint = Mint)
-                                Text("  Dein Notfallkontakt", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text(AppLanguage.text("  Dein Notfallkontakt"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                             }
                             if (contactNumber.isBlank()) {
-                                Text("Noch kein Notfallkontakt gespeichert.", color = Muted, fontSize = 13.sp)
+                                Text(AppLanguage.text("Noch kein Notfallkontakt gespeichert."), color = Muted, fontSize = 13.sp)
                             } else {
                                 Text(contactNumber, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                Text("Diese Nummer ist auf diesem Gerät hinterlegt.", color = Muted, fontSize = 12.sp)
+                                Text(AppLanguage.text("Diese Nummer ist auf diesem Gerät hinterlegt."), color = Muted, fontSize = 12.sp)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -771,7 +772,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                                         onClick = { activity.openContactDialer(contactNumber) },
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(14.dp)
-                                    ) { Text("Anrufen") }
+                                    ) { Text(AppLanguage.text("Anrufen")) }
                                     OutlinedButton(
                                         onClick = {
                                             if (!locationPermissionGranted) {
@@ -782,7 +783,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                                         },
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(14.dp)
-                                    ) { Text("Standort-SMS") }
+                                    ) { Text(AppLanguage.text("Standort-SMS")) }
                                 }
                             }
                             TextButton(
@@ -824,13 +825,13 @@ private fun SafeGoScreen(activity: MainActivity) {
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("SafeguardX-Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("$readyCount/${checkItems.size} bereit", color = if (readyCount == checkItems.size) Mint else Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(AppLanguage.text("SafeguardX-Sicherheitscheck"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text(AppLanguage.text("$readyCount/${checkItems.size} bereit"), color = if (readyCount == checkItems.size) Mint else Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
-                            Text("Wichtige Funktionen und Berechtigungen auf einen Blick.", color = Muted, fontSize = 12.sp)
+                            Text(AppLanguage.text("Wichtige Funktionen und Berechtigungen auf einen Blick."), color = Muted, fontSize = 12.sp)
                             checkItems.forEach { item ->
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                    Text("●", color = if (item.second) Mint else Color(0xFFE0A12B), fontSize = 15.sp)
+                                    Text(AppLanguage.text("●"), color = if (item.second) Mint else Color(0xFFE0A12B), fontSize = 15.sp)
                                     Column(modifier = Modifier.weight(1f).padding(start = 9.dp)) {
                                         Text(item.first, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                                         Text(item.third, color = Muted, fontSize = 11.sp)
@@ -838,9 +839,9 @@ private fun SafeGoScreen(activity: MainActivity) {
                                 }
                             }
                             if (readyCount < checkItems.size) {
-                                Text("Hinweis: Nicht aktivierte Funktionen kannst du in den Bereichen Familie, Unterwegs oder in den Android-App-Einstellungen einrichten.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                                Text(AppLanguage.text("Hinweis: Nicht aktivierte Funktionen kannst du in den Bereichen Familie, Unterwegs oder in den Android-App-Einstellungen einrichten."), color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
                             } else {
-                                Text("Alle angezeigten Berechtigungen und Funktionen sind bereit.", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(AppLanguage.text("Alle angezeigten Berechtigungen und Funktionen sind bereit."), color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -905,7 +906,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Explore, contentDescription = null, tint = when (gpsUiState) { "stable" -> Mint; "disabled", "permission", "lost" -> WarningRed; else -> Blue })
-                            Text("  GPS-Status", color = Ink, fontWeight = FontWeight.Bold)
+                            Text(AppLanguage.text("  GPS-Status"), color = Ink, fontWeight = FontWeight.Bold)
                         }
                         Text(when (gpsUiState) {
                             "stable" -> "Standortsignal stabil"
@@ -978,12 +979,22 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 if (selectedTab == 3) {
+                Text(AppLanguage.text("Sprache / Language"), color = Ink, fontWeight = FontWeight.Bold)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { AppLanguage.setLanguage(activity, "de") }, modifier = Modifier.weight(1f)) {
+                        Text(if (AppLanguage.isEnglish) "Deutsch" else "Deutsch ✓")
+                    }
+                    OutlinedButton(onClick = { AppLanguage.setLanguage(activity, "en") }, modifier = Modifier.weight(1f)) {
+                        Text(if (AppLanguage.isEnglish) "English ✓" else "English")
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = { activity.openAppSettings() },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("App-Einstellungen öffnen (Akku)")
+                    Text(AppLanguage.text("App-Einstellungen öffnen (Akku)"))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
@@ -991,7 +1002,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("Warnanzeige testen")
+                    Text(AppLanguage.text("Warnanzeige testen"))
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 }
@@ -1001,7 +1012,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("Datenschutz")
+                    Text(AppLanguage.text("Datenschutz"))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
@@ -1009,7 +1020,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text("Impressum")
+                    Text(AppLanguage.text("Impressum"))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -1036,8 +1047,8 @@ private fun SafeGoScreen(activity: MainActivity) {
                   modifier = Modifier.padding(horizontal = 9.dp, vertical = 13.dp),
                   horizontalAlignment = Alignment.CenterHorizontally
               ) {
-                  Text("✦", color = Color(0xFFFFD76A), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                  Text("PRO", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                  Text(AppLanguage.text("✦"), color = Color(0xFFFFD76A), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                  Text(AppLanguage.text("PRO"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
               }
           }
           }
