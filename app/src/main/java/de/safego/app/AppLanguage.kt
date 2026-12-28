@@ -252,7 +252,7 @@ object AppLanguage {
         "Anrufen" to "Call",
         "Notfallkontakt festlegen" to "Set emergency contact",
         "SafeguardX-Sicherheitscheck" to "SafeguardX safety check",
-        "$readyCount/${checkItems.size} bereit" to "$readyCount/${checkItems.size} ready",
+        "\$readyCount/\${checkItems.size} bereit" to "\$readyCount/\${checkItems.size} ready",
         "Wird mit aktivem Schutzmodus geprüft" to "Checked when protection mode is active",
         "Familienfreigabe" to "Family sharing",
         "Nicht aktiv" to "Inactive",
@@ -293,17 +293,17 @@ object AppLanguage {
         "Vorläufige Anbieterinformationen" to "Preliminary provider information",
         "Erstelle hier dein Konto. Danach kannst du dich im Elternbereich anmelden und Familienmitglieder verbinden." to "Create your account here. Then sign in in the parent area and connect family members.",
         "Konto erstellt. Falls eine E-Mail-Bestätigung verlangt wird, bestätige zuerst deine E-Mail. Danach kannst du dich im Elternbereich anmelden." to "Account created. If email confirmation is required, confirm your email first. Then you can sign in in the parent area.",
-        "Fehler: ${e.message ?: \"Verbindung fehlgeschlagen\"}" to "Error: ${e.message ?: \"Connection failed\"}",
-        "Kind · Verbundenes Elternkonto: $counterpart" to "Child · Connected parent account: $counterpart",
+        "Fehler: \${e.message ?: \"Verbindung fehlgeschlagen\"}" to "Error: \${e.message ?: \"Connection failed\"}",
+        "Kind · Verbundenes Elternkonto: \$counterpart" to "Child · Connected parent account: \$counterpart",
         "Kinderkonto verbunden – Standortfreigabe auf dem Kindergerät ist serverseitig ausgeschaltet." to "Child account connected – location sharing is disabled on the server for the child's device.",
-        "Standort ist verfügbar · zuletzt vor ${age} Sekunden aktualisiert." to "Location available · last updated ${age} seconds ago.",
-        "Standort ist verfügbar, aber möglicherweise veraltet · vor ${age / 60} Minuten." to "Location is available but may be outdated · ${age / 60} minutes ago.",
-        "Koordinaten: $lat, $lon\\nLetzte Übertragung: $timeLabel\\nGPS-Genauigkeit: " to "Coordinates: $lat, $lon\\nLast update: $timeLabel\\nGPS accuracy: ",
+        "Standort ist verfügbar · zuletzt vor \${age} Sekunden aktualisiert." to "Location available · last updated \${age} seconds ago.",
+        "Standort ist verfügbar, aber möglicherweise veraltet · vor \${age / 60} Minuten." to "Location is available but may be outdated · \${age / 60} minutes ago.",
+        "Koordinaten: \$lat, \$lon\\nLetzte Übertragung: \$timeLabel\\nGPS-Genauigkeit: " to "Coordinates: \$lat, \$lon\\nLast update: \$timeLabel\\nGPS accuracy: ",
         "Aktiv" to "Active",
-        "Kaufprüfung fehlgeschlagen: ${e.message ?: \"Unbekannter Fehler\"}" to "Purchase verification failed: ${e.message ?: \"Unknown error\"}",
+        "Kaufprüfung fehlgeschlagen: \${e.message ?: \"Unbekannter Fehler\"}" to "Purchase verification failed: \${e.message ?: \"Unknown error\"}",
         "SafeguardX-Konto" to "SafeguardX account",
-        "Letzter Übertragungsfehler: $lastUploadError" to "Last upload error: $lastUploadError",
-        "Premium-Status: $premiumStatus" to "Premium status: $premiumStatus",
+        "Letzter Übertragungsfehler: \$lastUploadError" to "Last upload error: \$lastUploadError",
+        "Premium-Status: \$premiumStatus" to "Premium status: \$premiumStatus",
         "Abo bei Google Play verwalten oder kündigen" to "Manage or cancel subscription in Google Play",
         "Bitte einmal abmelden und erneut anmelden, damit SafeguardX deine Konto-ID sicher zuordnen kann." to "Please sign out and sign in again once so SafeguardX can securely associate your account ID.",
         "Jährlich · 39,99 €" to "Yearly · €39.99",
@@ -316,13 +316,13 @@ object AppLanguage {
         "Dein Premium-Abo ist abgelaufen." to "Your Premium subscription has expired.",
         "Für dieses Konto ist noch kein Premium-Abo freigeschaltet." to "No Premium subscription is enabled for this account yet.",
         "Kopplungscode erstellt. Er ist 10 Minuten gültig. Gib ihn nur deinem Elternteil." to "Pairing code created. It is valid for 10 minutes. Share it only with your parent.",
-        "Code für dein Elternteil: $pairingCode" to "Code for your parent: $pairingCode",
+        "Code für dein Elternteil: \$pairingCode" to "Code for your parent: \$pairingCode",
         "Der Code ist 10 Minuten gültig. Teile ihn nur mit deinem Elternteil." to "The code is valid for 10 minutes. Share it only with your parent.",
         "Kind erfolgreich gekoppelt. Die Familienübersicht wurde aktualisiert." to "Child account paired successfully. The family overview has been updated.",
         "Code ungültig, abgelaufen oder bereits verwendet." to "Code is invalid, expired or has already been used.",
         "Standort vor weniger als 2 Minuten aktualisiert." to "Location updated less than 2 minutes ago.",
         "GPS-Genauigkeit: etwa " to "GPS accuracy: approx. ",
-        "Letzter Standort: $lat, $lon\\nAktualisierung: $timeLabel\\n$accuracyLabel\\n$staleWarning" to "Last location: $lat, $lon\\nUpdated: $timeLabel\\n$accuracyLabel\\n$staleWarning",
+        "Letzter Standort: \$lat, \$lon\\nAktualisierung: \$timeLabel\\n\$accuracyLabel\\n\$staleWarning" to "Last location: \$lat, \$lon\\nUpdated: \$timeLabel\\n\$accuracyLabel\\n\$staleWarning",
         "Karte geöffnet. " to "Map opened. ",
         "Endgültig löschen" to "Delete permanently",
         "Kind" to "Child",
@@ -348,5 +348,31 @@ object AppLanguage {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, language).apply()
     }
 
-    fun text(german: String): String = if (isEnglish) english[german] ?: german else german
+    fun text(german: String): String {
+        if (!isEnglish) return german
+        english[german]?.let { return it }
+        // Translate dynamic status strings whose values contain live account/location data.
+        val dynamicPrefixes = listOf(
+            "Premium-Status: " to "Premium status: ",
+            "Letzter Übertragungsfehler: " to "Last upload error: ",
+            "Code für dein Elternteil: " to "Code for your parent: ",
+            "GPS-Genauigkeit: etwa " to "GPS accuracy: approx. ",
+            "Letzte erfolgreiche Übertragung: " to "Last successful update: ",
+            "Standort ist verfügbar · zuletzt vor " to "Location available · last updated ",
+            "Standort ist verfügbar, aber möglicherweise veraltet · vor " to "Location is available but may be outdated · ",
+            "Karte geöffnet. " to "Map opened. ",
+            "Kind · Verbundenes Elternkonto: " to "Child · Connected parent account: "
+        )
+        dynamicPrefixes.firstOrNull { german.startsWith(it.first) }?.let {
+            return it.second + german.removePrefix(it.first)
+        }
+        if (german.startsWith("Standort gefunden: ")) return german.replaceFirst("Standort gefunden:", "Location found:")
+            .replace("Genauigkeit ca.", "accuracy approx.")
+        if (german.startsWith("Letzter Standort: ")) return german.replace("Letzter Standort:", "Last location:")
+            .replace("Aktualisierung:", "Updated:")
+            .replace("GPS-Genauigkeit:", "GPS accuracy:")
+            .replace("Standort möglicherweise veraltet.", "Location may be outdated.")
+            .replace("Standort vor weniger als 2 Minuten aktualisiert.", "Location updated less than 2 minutes ago.")
+        return german
+    }
 }
