@@ -17,9 +17,9 @@ class SafeGoBootReceiver : BroadcastReceiver() {
         ) return
 
         val prefs = context.getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("protection_enabled", false)) return
-
+        val protectionEnabled = prefs.getBoolean("protection_enabled", false)
         val sharingEnabled = prefs.getBoolean("family_sharing_enabled", false)
+        if (!protectionEnabled && !sharingEnabled) return
         val manager = context.getSystemService(NotificationManager::class.java)
         val channelId = "safego_restart"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -43,10 +43,13 @@ class SafeGoBootReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val message = if (sharingEnabled) {
-            "Tippe hier, um SAFEGO zu öffnen und den Schutzmodus mit deiner aktiven Standortfreigabe fortzusetzen."
-        } else {
-            "Tippe hier, um SAFEGO zu öffnen und den Schutzmodus fortzusetzen."
+        val message = when {
+            protectionEnabled && sharingEnabled ->
+                "Tippe hier, um SAFEGO zu öffnen und Schutzmodus sowie Familien-Standortfreigabe fortzusetzen."
+            sharingEnabled ->
+                "Tippe hier, um SAFEGO zu öffnen und die aktive Familien-Standortfreigabe fortzusetzen."
+            else ->
+                "Tippe hier, um SAFEGO zu öffnen und den Schutzmodus fortzusetzen."
         }
 
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
