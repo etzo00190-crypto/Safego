@@ -99,13 +99,13 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     // A coarse but recent network location is still valid for family sharing.
                     prefs.edit()
                         .putString("family_connection_state", "lost")
-                        .putString("family_last_upload_error", "Keine aktuelle Standortposition verfügbar. SafeguardX wartet auf GPS oder Netzwerkstandort.")
+                        .putString("family_last_upload_error", AppLanguage.text("Keine aktuelle Standortposition verfügbar. SafeguardX wartet auf GPS oder Netzwerkstandort."))
                         .apply()
                     familyConnectionLost = true
                     mainHandler.removeCallbacks(familyUploadRetry)
                     mainHandler.postDelayed(familyUploadRetry, 10000L)
                 }
-                updateNotification("Standortsignal fehlt oder ist zu ungenau – Standortübertragung pausiert")
+                updateNotification(AppLanguage.text("Standortsignal fehlt oder ist zu ungenau – Standortübertragung pausiert"))
             }
             mainHandler.postDelayed(this, 10000L)
         }
@@ -161,18 +161,18 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         } else if (sensor == null) {
             updateNotification(
                 if (prefs.getBoolean("family_sharing_enabled", false))
-                    "Standortfreigabe aktiv – Bewegungssensor nicht verfügbar"
+                    AppLanguage.text("Standortfreigabe aktiv – Bewegungssensor nicht verfügbar")
                 else
-                    "Schutzdienst läuft – Bewegungssensor nicht verfügbar"
+                    AppLanguage.text("Schutzdienst läuft – Bewegungssensor nicht verfügbar")
             )
         } else {
             val registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
             if (!registered) {
                 updateNotification(
                     if (prefs.getBoolean("family_sharing_enabled", false))
-                        "Standortfreigabe aktiv – Bewegungserkennung nicht verfügbar"
+                        AppLanguage.text("Standortfreigabe aktiv – Bewegungserkennung nicht verfügbar")
                     else
-                        "Schutzdienst läuft – Bewegungserkennung nicht verfügbar"
+                        AppLanguage.text("Schutzdienst läuft – Bewegungserkennung nicht verfügbar")
                 )
             }
         }
