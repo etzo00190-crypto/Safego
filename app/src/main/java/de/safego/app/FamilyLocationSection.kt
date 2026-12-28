@@ -29,6 +29,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var busy by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
     var locations by remember { mutableStateOf("") }
+    var parentLocationStatus by remember { mutableStateOf("Standortstatus wird geladen …") }
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     var premiumShared by remember { mutableStateOf(false) }
     var premiumPeriodEnd by remember { mutableStateOf("") }
@@ -76,6 +77,47 @@ fun FamilyLocationSection(activity: MainActivity) {
                 applyFamilyRows(rows)
             } catch (_: Exception) {
                 activity.runOnUiThread { familySummary = "Familienstatus momentan nicht abrufbar." }
+            }
+        }
+    }
+
+    fun refreshParentLocationStatus(accessToken: String) {
+        if (accessToken.isBlank() || familyRole != "parent") return
+        executor.execute {
+            try {
+                val response = SafeGoBackend.withFreshSession(activity, accessToken) { freshToken ->
+                    SafeGoBackend.getFamilyLocations(freshToken)
+                }
+                val rows = JSONObject(response).optJSONArray("raw") ?: JSONArray()
+                val row = rows.optJSONObject(0)
+                val message = when {
+                    row == null -> "Noch keine Familienkopplung für dieses Elternkonto gefunden."
+                    row.optString("location_status") == "sharing_disabled" -> "Kinderkonto verbunden – Standortfreigabe auf dem Kindergerät ist serverseitig ausgeschaltet."
+                    row.optString("location_status") == "no_location" -> "Standortfreigabe aktiv – SAFEGO hat noch keine GPS-Position vom Kindergerät erhalten."
+                    row.optString("location_status") == "location_not_shared" -> "GPS-Position vorhanden, aber nicht zur Familienfreigabe freigegeben."
+                    row.optString("location_status") == "available" -> {
+                        val updatedAt = row.optString("updated_at")
+                        val age = try { Duration.between(Instant.parse(updatedAt), Instant.now()).seconds.coerceAtLeast(0) } catch (_: Exception) { Long.MAX_VALUE }
+                        when {
+                            age == Long.MAX_VALUE -> "Standort ist verfügbar; Aktualisierungszeit unbekannt."
+                            age < 120 -> "Standort ist verfügbar · zuletzt vor ${age} Sekunden aktualisiert."
+                            else -> "Standort ist verfügbar, aber möglicherweise veraltet · vor ${age / 60} Minuten."
+                        }
+                    }
+                    else -> "Standortstatus konnte nicht eindeutig bestimmt werden."
+                }
+                activity.runOnUiThread { parentLocationStatus = message }
+            } catch (e: Exception) {
+                activity.runOnUiThread { parentLocationStatus = "Standortstatus nicht abrufbar: ${e.message ?: "Verbindungsfehler"}" }
+            }
+        }
+    }
+
+    LaunchedEffect(token, familyRole) {
+        if (token.isNotBlank() && familyRole == "parent") {
+            while (true) {
+                refreshParentLocationStatus(token)
+                kotlinx.coroutines.delay(15000L)
             }
         }
     }
@@ -292,6 +334,9 @@ fun FamilyLocationSection(activity: MainActivity) {
                         }
                     }
                 }
+            }
+            if (familyRole == "parent" && token.isNotBlank()) {
+                Text(parentLocationStatus, color = Color(0xFF2878E8), style = MaterialTheme.typography.bodySmall)
             }
             Text("Familien-Standort", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
