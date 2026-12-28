@@ -132,6 +132,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     private val worker = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
+        AppLanguage.initialize(this)
         super.onCreate()
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
