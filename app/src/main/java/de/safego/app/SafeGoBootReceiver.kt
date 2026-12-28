@@ -11,6 +11,7 @@ import android.os.Build
 
 class SafeGoBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        AppLanguage.initialize(context)
         val action = intent?.action
         if (action != Intent.ACTION_BOOT_COMPLETED &&
             action != Intent.ACTION_MY_PACKAGE_REPLACED
