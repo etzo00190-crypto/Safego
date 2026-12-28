@@ -173,9 +173,10 @@ object SafeGoBackend {
     }
 
     fun getFamilyLocations(token: String): String {
-        val query = "select=child_user_id,latitude,longitude,accuracy_m,updated_at&sharing_enabled=eq.true&order=updated_at.desc"
-        return request("GET", "/rest/v1/safego_locations?$query", accessToken = token)
-            .optJSONArray("raw")?.let { JSONObject().put("raw", it).toString() } ?: JSONObject().put("raw", JSONArray()).toString()
+        // Use a SECURITY DEFINER RPC so parent-side reads are checked against the
+        // authenticated family link instead of depending on direct table RLS access.
+        val result = request("POST", "/rest/v1/rpc/safego_get_family_locations", JSONObject(), token)
+        return JSONObject().put("raw", result.optJSONArray("raw") ?: JSONArray()).toString()
     }
 
     fun getMyEntitlement(token: String): JSONObject {
