@@ -62,7 +62,7 @@ class SafeGoBootReceiver : BroadcastReceiver() {
 
         val notification = builder
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setContentTitle("SAFEGO nach Neustart öffnen")
+            .setContentTitle(AppLanguage.text("SAFEGO nach Neustart öffnen"))
             .setContentText(message)
             .setStyle(Notification.BigTextStyle().bigText(message))
             .setContentIntent(openApp)
