@@ -373,7 +373,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text(if (familyConnected) "●" else "○", color = if (familyConnected) Color(0xFF16A98D) else Color(0xFF8A9AB0))
-                        Text(if (familyConnected) "Familienmitglied verbunden" else "Noch nicht verbunden", color = Color(0xFF183153), style = MaterialTheme.typography.titleSmall)
+                        Text(if (familyConnected) AppLanguage.text("Familienmitglied verbunden") else AppLanguage.text("Noch nicht verbunden"), color = Color(0xFF183153), style = MaterialTheme.typography.titleSmall)
                     }
                     Text(AppLanguage.text(familySummary), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(
