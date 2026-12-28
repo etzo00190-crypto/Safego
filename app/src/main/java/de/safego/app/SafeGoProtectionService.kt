@@ -195,7 +195,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
                 .filter { locationManager.isProviderEnabled(it) }
             providers.forEach { provider ->
-                locationManager.requestLocationUpdates(provider, 5000L, 5f, this, Looper.getMainLooper())
+                locationManager.requestLocationUpdates(provider, 15000L, 0f, this, Looper.getMainLooper())
                 locationManager.getLastKnownLocation(provider)?.let { onLocationChanged(it) }
             }
             if (providers.isEmpty()) { setGpsStatus("disabled"); updateNotification("Standort am Handy ist ausgeschaltet") }
