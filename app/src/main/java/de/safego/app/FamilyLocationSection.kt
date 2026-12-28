@@ -32,6 +32,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var locations by remember { mutableStateOf("") }
     var parentLocationStatus by remember { mutableStateOf("Standortstatus wird geladen …") }
     var parentLocationCoordinates by remember { mutableStateOf("") }
+    var parentLocationDetails by remember { mutableStateOf("") }
     val parentLocationRefreshInFlight = remember { AtomicBoolean(false) }
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     var premiumShared by remember { mutableStateOf(false) }
@@ -121,19 +122,29 @@ fun FamilyLocationSection(activity: MainActivity) {
                     }
                     else -> "Standortstatus konnte nicht eindeutig bestimmt werden."
                 }
-                val coordinates = if (locationStatus == "available") {
-                    val lat = row?.optDouble("latitude", Double.NaN) ?: Double.NaN
-                    val lon = row?.optDouble("longitude", Double.NaN) ?: Double.NaN
-                    if (lat.isFinite() && lon.isFinite()) "$lat,$lon" else ""
+                val lat = row?.optDouble("latitude", Double.NaN) ?: Double.NaN
+                val lon = row?.optDouble("longitude", Double.NaN) ?: Double.NaN
+                val coordinates = if (locationStatus == "available" && lat.isFinite() && lon.isFinite()) "$lat,$lon" else ""
+                val accuracy = row?.optDouble("accuracy_m", Double.NaN) ?: Double.NaN
+                val updatedAt = row?.optString("updated_at").orEmpty()
+                val details = if (coordinates.isNotBlank()) {
+                    val timeLabel = try {
+                        java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm:ss", java.util.Locale.GERMANY)
+                            .withZone(java.time.ZoneId.systemDefault()).format(Instant.parse(updatedAt))
+                    } catch (_: Exception) { "Zeitpunkt unbekannt" }
+                    "Koordinaten: $lat, $lon\\nLetzte Übertragung: $timeLabel\\nGPS-Genauigkeit: " +
+                        if (accuracy.isFinite()) "ca. ${accuracy.toInt()} m" else "unbekannt"
                 } else ""
                 activity.runOnUiThread {
                     parentLocationStatus = message
                     parentLocationCoordinates = coordinates
+                    parentLocationDetails = details
                 }
             } catch (e: Exception) {
                 activity.runOnUiThread {
                     parentLocationStatus = "Standortstatus nicht abrufbar: ${e.message ?: "Verbindungsfehler"}"
                     parentLocationCoordinates = ""
+                    parentLocationDetails = ""
                 }
             } finally {
                 parentLocationRefreshInFlight.set(false)
@@ -365,6 +376,9 @@ fun FamilyLocationSection(activity: MainActivity) {
             }
             if (familyRole == "parent" && token.isNotBlank()) {
                 Text(parentLocationStatus, color = Color(0xFF2878E8), style = MaterialTheme.typography.bodySmall)
+                if (parentLocationDetails.isNotBlank()) {
+                    Text(parentLocationDetails, color = Color(0xFF183153), style = MaterialTheme.typography.bodySmall)
+                }
                 OutlinedButton(
                     enabled = !busy,
                     onClick = { refreshParentLocationStatus(token) },
