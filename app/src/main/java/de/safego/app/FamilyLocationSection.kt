@@ -36,6 +36,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var familyConnected by remember { mutableStateOf(false) }
     var transferState by remember { mutableStateOf(prefs.getString("family_connection_state", "idle") ?: "idle") }
     var lastTransferAt by remember { mutableStateOf(prefs.getLong("family_last_upload_at", 0L)) }
+    var lastUploadError by remember { mutableStateOf(prefs.getString("family_last_upload_error", "") ?: "") }
     var showUnlinkDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     val executor = remember { Executors.newSingleThreadExecutor() }
@@ -44,6 +45,7 @@ fun FamilyLocationSection(activity: MainActivity) {
         while (true) {
             transferState = prefs.getString("family_connection_state", "idle") ?: "idle"
             lastTransferAt = prefs.getLong("family_last_upload_at", 0L)
+            lastUploadError = prefs.getString("family_last_upload_error", "") ?: ""
             kotlinx.coroutines.delay(2000L)
         }
     }
@@ -285,6 +287,9 @@ fun FamilyLocationSection(activity: MainActivity) {
                     }
                     if (transferState == "lost") {
                         Text("SAFEGO versucht automatisch, die Verbindung wiederherzustellen. Bis dahin wird kein aktueller Standort geteilt.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                        if (lastUploadError.isNotBlank()) {
+                            Text("Letzter Übertragungsfehler: $lastUploadError", color = Color(0xFFD04444), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
