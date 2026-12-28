@@ -67,6 +67,11 @@ fun FamilyLocationSection(activity: MainActivity) {
         activity.runOnUiThread {
             if (linked == null) {
                 familyConnected = false
+                familyRole = ""
+                prefs.edit().remove("family_role").apply()
+                parentLocationStatus = "Noch keine Familienkopplung für dieses Elternkonto gefunden."
+                parentLocationCoordinates = ""
+                parentLocationDetails = ""
                 familySummary = "Noch kein Familienmitglied verbunden."
             } else {
                 familyConnected = true
