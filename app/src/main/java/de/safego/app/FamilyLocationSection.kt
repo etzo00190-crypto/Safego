@@ -456,7 +456,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
             }
             if (subscriptionOnly) {
             Text(AppLanguage.text("Familien-Standort"), color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
-            Text(AppLanguage.text("Family Premium · 6,99 € / Monat oder 59,99 € / Jahr (28 % sparen)"), color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
+            Text(AppLanguage.text("Family Premium · 6,99 € / 7,49 $ monatlich oder 59,99 € / 64,99 $ jährlich (28 % sparen)"), color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             Text(AppLanguage.text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SafeguardX-Konto, aber kein zweites Premium-Abo."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             Text(AppLanguage.text("Premium-Status: $premiumStatus"), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             if (premiumPeriodEnd.isNotBlank()) {
@@ -488,7 +488,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(AppLanguage.text("Monatlich · 6,99 €")) }
+                ) { Text(AppLanguage.text("Monatlich · 6,99 € / 7,49 $")) }
                 OutlinedButton(
                     enabled = !busy && billingReady && accountId.isNotBlank() &&
                         billing.isProductAvailable(SafeGoBilling.YEARLY_PRODUCT_ID),
@@ -500,7 +500,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(AppLanguage.text("Jährlich · 59,99 €")) }
+                ) { Text(AppLanguage.text("Jährlich · 59,99 € / 64,99 $")) }
                 OutlinedButton(
                     enabled = !busy && billingReady,
                     onClick = { billing.queryExistingPurchases() },
