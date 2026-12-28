@@ -68,11 +68,16 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         override fun run() {
             val now = System.currentTimeMillis()
             val location = latestLocation
-            val stale = if (location == null) {
+            val preciseGpsStale = if (location == null) {
                 now - locationStartedAt > 30000L
             } else {
                 now - location.time > 30000L || location.accuracy > 50f
             }
+            val sharingEnabled = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+                .getBoolean("family_sharing_enabled", false)
+            val familyLocationStale = location == null ||
+                now - location.time > 120000L || location.accuracy > 10000f
+            val stale = preciseGpsStale
             if (stale && !locationWarningShown) {
                 setGpsStatus("lost")
                 locationWarningShown = true
@@ -80,11 +85,11 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 lastRecoveryFixAt = 0L
                 latestLocation = null
                 val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
-                if (prefs.getBoolean("family_sharing_enabled", false)) {
-                    // Do not leave an old successful upload looking like a live transfer.
+                if (sharingEnabled && familyLocationStale) {
+                    // A coarse but recent network location is still valid for family sharing.
                     prefs.edit()
                         .putString("family_connection_state", "lost")
-                        .putString("family_last_upload_error", "Keine aktuelle GPS-Position verfügbar. SAFEGO wartet auf einen gültigen Standort-Fix.")
+                        .putString("family_last_upload_error", "Keine aktuelle Standortposition verfügbar. SAFEGO wartet auf GPS oder Netzwerkstandort.")
                         .apply()
                     familyConnectionLost = true
                     mainHandler.removeCallbacks(familyUploadRetry)
@@ -105,7 +110,8 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
             if (!prefs.getBoolean("family_sharing_enabled", false)) return
             val location = latestLocation
-            if (location == null || System.currentTimeMillis() - location.time > 30000L) {
+            if (location == null || System.currentTimeMillis() - location.time > 120000L ||
+                location.accuracy > 10000f) {
                 mainHandler.postDelayed(this, 10000L)
                 return
             }
@@ -191,6 +197,19 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
     override fun onLocationChanged(location: Location) {
         val now = System.currentTimeMillis()
+        val familyPrefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+        val sharingEnabled = familyPrefs.getBoolean("family_sharing_enabled", false)
+        // Family location may come from Android's network/coarse provider. Do not
+        // discard it merely because it is less precise than the protection GPS.
+        val familyLocationUsable = location.accuracy <= 10000f && now - location.time in 0L..120000L
+        if (sharingEnabled && familyLocationUsable) {
+            latestLocation = location
+            if (now - lastFamilyUploadAt >= 15000L) {
+                lastFamilyUploadAt = now
+                uploadFamilyLocation(location)
+            }
+        }
+
         val freshAndUsable = location.accuracy <= 50f && now - location.time in 0L..30000L
         if (!freshAndUsable) {
             if (locationWarningShown) {
@@ -202,12 +221,6 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
         latestLocation = location
         setGpsStatus(if (locationWarningShown) "recovering" else "stable")
-        val familyPrefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
-        val sharingEnabled = familyPrefs.getBoolean("family_sharing_enabled", false)
-        if (sharingEnabled && now - lastFamilyUploadAt >= 15000L) {
-            lastFamilyUploadAt = now
-            uploadFamilyLocation(location)
-        }
         if (locationWarningShown) {
             if (now - lastRecoveryFixAt >= 3000L) {
                 recoveryFixCount++
