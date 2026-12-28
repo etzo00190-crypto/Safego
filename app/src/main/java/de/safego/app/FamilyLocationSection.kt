@@ -241,7 +241,6 @@ fun FamilyLocationSection(activity: MainActivity) {
     // keep Google Play Premium enabled after the paid period has ended.
     LaunchedEffect(token) {
         if (token.isNotBlank()) {
-            refreshFamilyOverview(token)
             executor.execute {
                 try {
                     val entitlement = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getMyEntitlement(freshToken) }
