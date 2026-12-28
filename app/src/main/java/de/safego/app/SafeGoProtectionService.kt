@@ -144,18 +144,27 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         val sensor = stepSensor
         if (familySharingOnly) {
             isRunning = false
-        } else {
-            if (sensor == null) {
+        } else if (sensor == null) {
+            // Location sharing must remain active even on devices without a
+            // compatible step sensor. Only the motion-based protection feature
+            // is unavailable; the foreground location service can still run.
+            isRunning = false
+            if (!prefs.getBoolean("family_sharing_enabled", false)) {
                 updateNotification("Kein Schritt-Sensor auf diesem Gerät")
                 stopSelf()
                 return START_NOT_STICKY
             }
+            updateNotification("Standortfreigabe aktiv – Bewegungssensor nicht verfügbar")
+        } else {
             val registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
             isRunning = registered
-            if (!registered) {
+            if (!registered && !prefs.getBoolean("family_sharing_enabled", false)) {
                 updateNotification("Schritterkennung konnte nicht gestartet werden")
                 stopSelf()
                 return START_NOT_STICKY
+            }
+            if (!registered) {
+                updateNotification("Standortfreigabe aktiv – Bewegungserkennung nicht verfügbar")
             }
         }
         setGpsStatus("waiting")
