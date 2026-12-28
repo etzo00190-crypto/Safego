@@ -38,6 +38,7 @@ class SafeGoWarningOverlayService : Service() {
     private val removeOverlay = Runnable { hideOverlay() }
 
     override fun onCreate() {
+        AppLanguage.initialize(this)
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
     }
