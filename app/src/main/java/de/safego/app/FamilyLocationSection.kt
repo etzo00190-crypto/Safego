@@ -327,8 +327,8 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (!subscriptionOnly) {
-            Text("Wer richtet SafeguardX ein?", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
-            Text("Wähle aus, welches Gerät du gerade einrichtest. Die Auswahl kannst du später ändern.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            Text(AppLanguage.text("Wer richtet SafeguardX ein?"), color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Text(AppLanguage.text("Wähle aus, welches Gerät du gerade einrichtest. Die Auswahl kannst du später ändern."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = {
@@ -342,7 +342,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         containerColor = if (familyRole == "parent") Color(0xFF2878E8) else Color(0xFFEAF2FF),
                         contentColor = if (familyRole == "parent") Color.White else Color(0xFF2878E8)
                     )
-                ) { Text("Elternteil") }
+                ) { Text(AppLanguage.text("Elternteil")) }
                 Button(
                     onClick = {
                         familyRole = "child"
@@ -355,16 +355,16 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         containerColor = if (familyRole == "child") Color(0xFF2878E8) else Color(0xFFEAF2FF),
                         contentColor = if (familyRole == "child") Color.White else Color(0xFF2878E8)
                     )
-                ) { Text("Kind") }
+                ) { Text(AppLanguage.text("Kind")) }
             }
             if (familyRole == "parent") {
-                Text("Eltern-Gerät: Erstelle ein Elternkonto. Danach gibst du hier den Verbindungscode vom Kinder-Gerät ein.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                Text(AppLanguage.text("Eltern-Gerät: Erstelle ein Elternkonto. Danach gibst du hier den Verbindungscode vom Kinder-Gerät ein."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             } else if (familyRole == "child") {
-                Text("Kinder-Gerät: Erstelle ein eigenes kostenloses Konto. Danach erzeugst du einen Verbindungscode für dein Elternteil.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                Text(AppLanguage.text("Kinder-Gerät: Erstelle ein eigenes kostenloses Konto. Danach erzeugst du einen Verbindungscode für dein Elternteil."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             } else {
-                Text("Wähle Elternteil oder Kind, um die passenden Einrichtungsschritte zu sehen.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                Text(AppLanguage.text("Wähle Elternteil oder Kind, um die passenden Einrichtungsschritte zu sehen."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             }
-            Text("Deine Familie", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Text(AppLanguage.text("Deine Familie"), color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -386,10 +386,10 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Familienstatus aktualisieren") }
+                    ) { Text(AppLanguage.text("Familienstatus aktualisieren")) }
                 }
             }
-            Text("Standortübertragung", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Text(AppLanguage.text("Standortübertragung"), color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -420,12 +420,12 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         style = MaterialTheme.typography.titleSmall
                     )
                     if (lastTransferAt > 0L) {
-                        Text("Letzte erfolgreiche Übertragung: " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(lastTransferAt)), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                        Text(AppLanguage.text("Letzte erfolgreiche Übertragung: ") + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(lastTransferAt)), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                     }
                     if (transferState == "lost") {
-                        Text("SafeguardX versucht automatisch, die Verbindung wiederherzustellen. Bis dahin wird kein aktueller Standort geteilt.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                        Text(AppLanguage.text("SafeguardX versucht automatisch, die Verbindung wiederherzustellen. Bis dahin wird kein aktueller Standort geteilt."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                         if (lastUploadError.isNotBlank()) {
-                            Text("Letzter Übertragungsfehler: $lastUploadError", color = Color(0xFFD04444), style = MaterialTheme.typography.bodySmall)
+                            Text(AppLanguage.text("Letzter Übertragungsfehler: $lastUploadError"), color = Color(0xFFD04444), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -439,7 +439,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                     enabled = !busy,
                     onClick = { refreshParentLocationStatus(token) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Standort jetzt aktualisieren") }
+                ) { Text(AppLanguage.text("Standort jetzt aktualisieren")) }
                 if (parentLocationCoordinates.isNotBlank()) {
                     OutlinedButton(
                         onClick = {
@@ -450,17 +450,17 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Kinderstandort auf Karte öffnen") }
+                    ) { Text(AppLanguage.text("Kinderstandort auf Karte öffnen")) }
                 }
             }
             }
             if (subscriptionOnly) {
-            Text("Familien-Standort", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
-            Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
-            Text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SafeguardX-Konto, aber kein zweites Premium-Abo.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
-            Text("Premium-Status: $premiumStatus", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            Text(AppLanguage.text("Familien-Standort"), color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
+            Text(AppLanguage.text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr"), color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
+            Text(AppLanguage.text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SafeguardX-Konto, aber kein zweites Premium-Abo."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+            Text(AppLanguage.text("Premium-Status: $premiumStatus"), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             if (premiumPeriodEnd.isNotBlank()) {
-                Text("Laufzeitende: $premiumPeriodEnd", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                Text(AppLanguage.text("Laufzeitende: $premiumPeriodEnd"), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             }
             if (token.isNotBlank()) {
                 OutlinedButton(
@@ -473,7 +473,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         activity.startActivity(subscriptions)
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Abo bei Google Play verwalten oder kündigen") }
+                ) { Text(AppLanguage.text("Abo bei Google Play verwalten oder kündigen")) }
             }
             if (token.isNotBlank() && !premiumShared) {
                 val accountId = prefs.getString("supabase_user_id", "").orEmpty()
@@ -488,7 +488,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Monatlich · 4,99 €") }
+                ) { Text(AppLanguage.text("Monatlich · 4,99 €")) }
                 OutlinedButton(
                     enabled = !busy && billingReady && accountId.isNotBlank() &&
                         billing.isProductAvailable(SafeGoBilling.YEARLY_PRODUCT_ID),
@@ -500,31 +500,31 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Jährlich · 39,99 €") }
+                ) { Text(AppLanguage.text("Jährlich · 39,99 €")) }
                 OutlinedButton(
                     enabled = !busy && billingReady,
                     onClick = { billing.queryExistingPurchases() },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Käufe wiederherstellen") }
+                ) { Text(AppLanguage.text("Käufe wiederherstellen")) }
                 if (!billingReady) {
-                    Text("Google Play-Abos sind derzeit noch nicht eingerichtet. Der Kaufknopf wird erst nach der Play-Store-Einrichtung aktiv.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                    Text(AppLanguage.text("Google Play-Abos sind derzeit noch nicht eingerichtet. Der Kaufknopf wird erst nach der Play-Store-Einrichtung aktiv."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                 }
             }
             if (premiumShared) {
-                Text("Family Premium ist über das Elternteil freigeschaltet. Für dieses Kinderkonto ist kein zweites Abo nötig.", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
+                Text(AppLanguage.text("Family Premium ist über das Elternteil freigeschaltet. Für dieses Kinderkonto ist kein zweites Abo nötig."), color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             }
             }
             if (token.isBlank() && !subscriptionOnly) {
-                Text("Ein neues SafeguardX-Konto kannst du unten auf der Startseite erstellen. Mit einem bestehenden Konto kannst du dich hier anmelden.", color = Color(0xFF63758D))
+                Text(AppLanguage.text("Ein neues SafeguardX-Konto kannst du unten auf der Startseite erstellen. Mit einem bestehenden Konto kannst du dich hier anmelden."), color = Color(0xFF63758D))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("E-Mail") }
+                    label = { Text(AppLanguage.text("E-Mail")) }
                 )
                 OutlinedTextField(
                     value = password, onValueChange = { password = it },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Passwort") }
+                    label = { Text(AppLanguage.text("Passwort")) }
                 )
                 OutlinedButton(
                     enabled = !busy && email.contains("@") && password.length >= 6,
@@ -542,11 +542,11 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Anmelden") }
+                ) { Text(AppLanguage.text("Anmelden")) }
             } else if (token.isBlank() && subscriptionOnly) {
-                Text("Bitte melde dich zuerst im Reiter Familie mit deinem SafeguardX-Konto an. Dein Anmeldestatus gilt anschließend auch hier für die Abo-Verwaltung.", color = Color(0xFF63758D))
+                Text(AppLanguage.text("Bitte melde dich zuerst im Reiter Familie mit deinem SafeguardX-Konto an. Dein Anmeldestatus gilt anschließend auch hier für die Abo-Verwaltung."), color = Color(0xFF63758D))
             } else {
-                Text("Angemeldet als ${prefs.getString("family_email", "SafeguardX Nutzer")}", color = Color(0xFF63758D))
+                Text(AppLanguage.text("Angemeldet als ${prefs.getString(")family_email", "SafeguardX Nutzer")}", color = Color(0xFF63758D))
                 if (subscriptionOnly) {
                 OutlinedButton(
                     enabled = !busy,
@@ -578,7 +578,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Premium-Status prüfen") }
+                ) { Text(AppLanguage.text("Premium-Status prüfen")) }
                 }
                 if (!subscriptionOnly) {
                 if (familyRole == "child") {
@@ -592,16 +592,16 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Verbindungscode erstellen") }
+                    ) { Text(AppLanguage.text("Verbindungscode erstellen")) }
                     if (pairingCode.isNotBlank()) {
-                        Text("Code für dein Elternteil: $pairingCode", color = Color(0xFF16A98D), style = MaterialTheme.typography.titleLarge)
-                        Text("Der Code ist 10 Minuten gültig. Teile ihn nur mit deinem Elternteil.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
+                        Text(AppLanguage.text("Code für dein Elternteil: $pairingCode"), color = Color(0xFF16A98D), style = MaterialTheme.typography.titleLarge)
+                        Text(AppLanguage.text("Der Code ist 10 Minuten gültig. Teile ihn nur mit deinem Elternteil."), color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
                     }
                 } else if (familyRole == "parent") {
                     OutlinedTextField(
                         value = redeemCode, onValueChange = { redeemCode = it.uppercase().take(8) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Verbindungscode vom Kinder-Gerät") }
+                        label = { Text(AppLanguage.text("Verbindungscode vom Kinder-Gerät")) }
                     )
                     OutlinedButton(
                         enabled = !busy && redeemCode.length == 8,
@@ -616,7 +616,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Kinderkonto verbinden") }
+                    ) { Text(AppLanguage.text("Kinderkonto verbinden")) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -693,20 +693,20 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             }
                         },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Standort ansehen") }
+                    ) { Text(AppLanguage.text("Standort ansehen")) }
                 }
                 OutlinedButton(
                     enabled = !busy,
                     onClick = { showUnlinkDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80))
-                ) { Text("Familienkopplung aufheben") }
+                ) { Text(AppLanguage.text("Familienkopplung aufheben")) }
                 OutlinedButton(
                     enabled = !busy,
                     onClick = { showDeleteAccountDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF8A80))
-                ) { Text("SafeguardX-Konto endgültig löschen") }
+                ) { Text(AppLanguage.text("SafeguardX-Konto endgültig löschen")) }
                 OutlinedButton(
                     enabled = !busy,
                     onClick = {
@@ -734,7 +734,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Abmelden") }
+                ) { Text(AppLanguage.text("Abmelden")) }
             }
             if (locations.isNotBlank()) {
                 Text(
@@ -754,7 +754,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
     if (showDeleteAccountDialog) {
         AlertDialog(
             onDismissRequest = { if (!busy) showDeleteAccountDialog = false },
-            title = { Text("Konto endgültig löschen?") },
+            title = { Text(AppLanguage.text("Konto endgültig löschen?")) },
             text = {
                 Text(
                     "Dein SafeguardX-Konto wird dauerhaft gelöscht. Familienverbindungen und gespeicherte Standortfreigaben werden entfernt; zugehörige Kontodaten werden gelöscht, soweit sie dem Konto zugeordnet sind. Diese Aktion kann nicht rückgängig gemacht werden. Ein Google-Play-Abo wird dadurch NICHT automatisch gekündigt – kündige es vorher separat in Google Play."
@@ -791,18 +791,18 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             "Dein SafeguardX-Konto wurde gelöscht. Du bist abgemeldet."
                         }
                     }
-                ) { Text("Endgültig löschen", color = Color(0xFFFF8A80)) }
+                ) { Text(AppLanguage.text("Endgültig löschen"), color = Color(0xFFFF8A80)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteAccountDialog = false }) { Text("Abbrechen") }
+                TextButton(onClick = { showDeleteAccountDialog = false }) { Text(AppLanguage.text("Abbrechen")) }
             }
         )
     }
     if (showUnlinkDialog) {
         AlertDialog(
             onDismissRequest = { if (!busy) showUnlinkDialog = false },
-            title = { Text("Familienkopplung aufheben?") },
-            text = { Text("Alle Familienverbindungen dieses Kontos werden getrennt. Das andere Konto kann deinen Standort danach nicht mehr über diese Kopplung abrufen. Diese Aktion kann nicht rückgängig gemacht werden.") },
+            title = { Text(AppLanguage.text("Familienkopplung aufheben?")) },
+            text = { Text(AppLanguage.text("Alle Familienverbindungen dieses Kontos werden getrennt. Das andere Konto kann deinen Standort danach nicht mehr über diese Kopplung abrufen. Diese Aktion kann nicht rückgängig gemacht werden.")) },
             confirmButton = {
                 TextButton(
                     enabled = !busy,
@@ -820,10 +820,10 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                             else "Es wurde keine aktive Familienkopplung gefunden."
                         }
                     }
-                ) { Text("Aufheben", color = Color(0xFFFF8A80)) }
+                ) { Text(AppLanguage.text("Aufheben"), color = Color(0xFFFF8A80)) }
             },
             dismissButton = {
-                TextButton(onClick = { showUnlinkDialog = false }) { Text("Abbrechen") }
+                TextButton(onClick = { showUnlinkDialog = false }) { Text(AppLanguage.text("Abbrechen")) }
             }
         )
     }
