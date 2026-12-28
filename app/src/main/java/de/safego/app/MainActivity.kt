@@ -353,6 +353,21 @@ private fun SafeGoScreen(activity: MainActivity) {
             if (locationPermissionGranted) "Standortberechtigung erteilt." else "Standortberechtigung nicht erteilt.",
             Toast.LENGTH_LONG
         ).show()
+        // Continue the protection-mode startup after Android returns from
+        // the location permission dialog. Previously the flow stopped here.
+        if (locationPermissionGranted) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                activity.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) != PackageManager.PERMISSION_GRANTED
+            ) {
+                recognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+            } else if (Build.VERSION.SDK_INT >= 33 &&
+                activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                activity.updateProtectionMode(true)
+            }
+        }
     }
 
     val recognitionLauncher = rememberLauncherForActivityResult(
