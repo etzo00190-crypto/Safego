@@ -203,7 +203,14 @@ class MainActivity : ComponentActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
             else startService(intent)
         } else {
-            stopService(intent)
+            val sharingEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE)
+                .getBoolean("family_sharing_enabled", false)
+            if (sharingEnabled) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+                else startService(intent)
+            } else {
+                stopService(intent)
+            }
         }
     }
 
