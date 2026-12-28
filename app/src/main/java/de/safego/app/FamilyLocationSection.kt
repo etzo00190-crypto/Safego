@@ -48,6 +48,14 @@ fun FamilyLocationSection(activity: MainActivity) {
             transferState = prefs.getString("family_connection_state", "idle") ?: "idle"
             lastTransferAt = prefs.getLong("family_last_upload_at", 0L)
             lastUploadError = prefs.getString("family_last_upload_error", "") ?: ""
+            // A persisted "connected" flag is not proof of a current transfer.
+            if (sharing && transferState == "connected" &&
+                (lastTransferAt == 0L || System.currentTimeMillis() - lastTransferAt > 45000L)) {
+                transferState = "lost"
+                if (lastUploadError.isBlank()) {
+                    lastUploadError = "Keine aktuelle Standortübertragung bestätigt. SAFEGO wartet auf einen neuen GPS-Fix."
+                }
+            }
             kotlinx.coroutines.delay(2000L)
         }
     }
