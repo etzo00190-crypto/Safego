@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
     }
     fun testWarningOverlay() {
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Bitte zuerst das Einblenden über anderen Apps erlauben.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, AppLanguage.text("Bitte zuerst das Einblenden über anderen Apps erlauben."), Toast.LENGTH_LONG).show()
             openOverlayPermissionSettings()
             return
         }
@@ -432,8 +432,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                             .heightIn(max = 420.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
-                        Text(
-                            "Vorläufige Datenschutzhinweise",
+                        Text(AppLanguage.text("Vorläufige Datenschutzhinweise"),
                             fontWeight = FontWeight.Bold,
                             color = Ink
                         )
@@ -466,8 +465,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                             .heightIn(max = 420.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
-                        Text(
-                            "Vorläufige Anbieterinformationen",
+                        Text(AppLanguage.text("Vorläufige Anbieterinformationen"),
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -717,9 +715,9 @@ private fun SafeGoScreen(activity: MainActivity) {
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
                             when {
-                                !activity.protectionEnabled -> "Schutzmodus ausgeschaltet"
-                                activity.serviceRunning -> "SafeguardX-Dienst ist aktiv"
-                                else -> "Schutzmodus ist nicht aktiv"
+                                !activity.protectionEnabled -> AppLanguage.text("Schutzmodus ausgeschaltet")
+                                activity.serviceRunning -> AppLanguage.text("SafeguardX-Dienst ist aktiv")
+                                else -> AppLanguage.text("Schutzmodus ist nicht aktiv")
                             },
                             color = if (activity.serviceRunning) Mint else Ink,
                             fontSize = 19.sp,
@@ -728,10 +726,10 @@ private fun SafeGoScreen(activity: MainActivity) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             when {
-                                !activity.stepSensorAvailable -> "Dieses Gerät meldet keinen kompatiblen Schritt-Sensor."
-                                !activity.protectionEnabled -> "Aktiviere SafeguardX. Die App fragt nach den nötigen Berechtigungen."
-                                !activity.serviceRunning -> "Der Schutzdienst wurde noch nicht bestätigt. Bitte warte kurz oder schalte den Schutzmodus erneut ein."
-                                else -> "Der Hintergrunddienst läuft. Die SafeguardX-Mitteilung sollte in deiner Statusleiste sichtbar sein."
+                                !activity.stepSensorAvailable -> AppLanguage.text("Dieses Gerät meldet keinen kompatiblen Schritt-Sensor.")
+                                !activity.protectionEnabled -> AppLanguage.text("Aktiviere SafeguardX. Die App fragt nach den nötigen Berechtigungen.")
+                                !activity.serviceRunning -> AppLanguage.text("Der Schutzdienst wurde noch nicht bestätigt. Bitte warte kurz oder schalte den Schutzmodus erneut ein.")
+                                else -> AppLanguage.text("Der Hintergrunddienst läuft. Die SafeguardX-Mitteilung sollte in deiner Statusleiste sichtbar sein.")
                             },
                             color = Muted, fontSize = 13.sp, lineHeight = 19.sp
                         )
@@ -791,31 +789,31 @@ private fun SafeGoScreen(activity: MainActivity) {
                                     contactDraft = contactNumber
                                     showContactDialog = true
                                 }
-                            ) { Text(if (contactNumber.isBlank()) "Notfallkontakt hinzufügen" else "Nummer ändern") }
+                            ) { Text(if (contactNumber.isBlank()) AppLanguage.text("Notfallkontakt hinzufügen") else AppLanguage.text("Nummer ändern")) }
                         }
                     }
                 }
 
                 if (selectedTab == 3) {
                     val checkItems = listOf(
-                        Triple("GPS / Standort", locationPermissionUi && gpsUiState == "stable", if (!locationPermissionUi) "Standortberechtigung fehlt" else when (gpsUiState) {
-                            "stable" -> "Standortsignal stabil"
+                        Triple(AppLanguage.text("GPS / Standort"), locationPermissionUi && gpsUiState == "stable", if (!locationPermissionUi) "Standortberechtigung fehlt" else when (gpsUiState) {
+                            "stable" -> AppLanguage.text("Standortsignal stabil")
                             "recovering", "waiting" -> "Standort wird gesucht"
                             "disabled" -> "Standort am Handy ausgeschaltet"
-                            "permission" -> "Standortberechtigung fehlt"
+                            "permission" -> AppLanguage.text("Standortberechtigung fehlt")
                             "lost" -> "Standortsignal unterbrochen"
-                            else -> "Wird mit aktivem Schutzmodus geprüft"
+                            else -> AppLanguage.text("Wird mit aktivem Schutzmodus geprüft")
                         }),
-                        Triple("Familienfreigabe", familySharingUi, if (familySharingUi) "Freigabe eingeschaltet" else "Nicht eingeschaltet"),
-                        Triple("Notfallkontakt", emergencyContactUi, if (emergencyContactUi) "Telefonnummer hinterlegt" else "Noch keine Nummer hinterlegt"),
-                        Triple("Schutzdienst", activity.serviceRunning, if (activity.serviceRunning) "Läuft im Hintergrund" else "Nicht aktiv"),
-                        Triple("Bewegungserkennung", motionPermissionUi && activity.stepSensorAvailable, when {
-                            !activity.stepSensorAvailable -> "Kein kompatibler Schritt-Sensor"
-                            !motionPermissionUi -> "Berechtigung fehlt"
-                            else -> "Berechtigung vorhanden"
+                        Triple(AppLanguage.text("Familienfreigabe"), familySharingUi, if (familySharingUi) "Freigabe eingeschaltet" else AppLanguage.text("Nicht eingeschaltet")),
+                        Triple(AppLanguage.text("Notfallkontakt"), emergencyContactUi, if (emergencyContactUi) "Telefonnummer hinterlegt" else AppLanguage.text("Noch keine Nummer hinterlegt")),
+                        Triple(AppLanguage.text("Schutzdienst"), activity.serviceRunning, if (activity.serviceRunning) "Läuft im Hintergrund" else AppLanguage.text("Nicht aktiv")),
+                        Triple(AppLanguage.text("Bewegungserkennung"), motionPermissionUi && activity.stepSensorAvailable, when {
+                            !activity.stepSensorAvailable -> AppLanguage.text("Kein kompatibler Schritt-Sensor")
+                            !motionPermissionUi -> AppLanguage.text("Berechtigung fehlt")
+                            else -> AppLanguage.text("Berechtigung vorhanden")
                         }),
-                        Triple("Mitteilungen", notificationPermissionUi, if (notificationPermissionUi) "Berechtigung vorhanden" else "Berechtigung fehlt"),
-                        Triple("Warnanzeige", overlayPermissionUi, if (overlayPermissionUi) "Einblenden erlaubt" else "Einblenden nicht erlaubt")
+                        Triple(AppLanguage.text("Mitteilungen"), notificationPermissionUi, if (notificationPermissionUi) "Berechtigung vorhanden" else AppLanguage.text("Berechtigung fehlt")),
+                        Triple(AppLanguage.text("Warnanzeige"), overlayPermissionUi, if (overlayPermissionUi) "Einblenden erlaubt" else AppLanguage.text("Einblenden nicht erlaubt"))
                     )
                     val readyCount = checkItems.count { it.second }
                     Card(
@@ -882,7 +880,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = if (activity.protectionEnabled) WarningRed else Blue)
                 ) {
-                    Text(if (activity.protectionEnabled) "Schutzmodus ausschalten" else "Schutzmodus einschalten", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(if (activity.protectionEnabled) AppLanguage.text("Schutzmodus ausschalten") else AppLanguage.text("Schutzmodus einschalten"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 }
@@ -895,7 +893,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(if (contactNumber.isBlank()) "Notfallkontakt festlegen" else "Notfallkontakt ändern")
+                    Text(if (contactNumber.isBlank()) AppLanguage.text("Notfallkontakt festlegen") else AppLanguage.text("Notfallkontakt ändern"))
                 }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -909,22 +907,22 @@ private fun SafeGoScreen(activity: MainActivity) {
                             Text(AppLanguage.text("  GPS-Status"), color = Ink, fontWeight = FontWeight.Bold)
                         }
                         Text(when (gpsUiState) {
-                            "stable" -> "Standortsignal stabil"
-                            "recovering" -> "Standortsignal wird wiederhergestellt …"
-                            "lost" -> "Standortsignal fehlt oder ist zu ungenau"
-                            "disabled" -> "Standort am Handy ist ausgeschaltet"
-                            "permission" -> "Standortberechtigung fehlt"
-                            "waiting" -> "Warte auf ein zuverlässiges GPS-Signal …"
-                            else -> "Schutzmodus starten, um den GPS-Status zu sehen"
+                            "stable" -> AppLanguage.text("Standortsignal stabil")
+                            "recovering" -> AppLanguage.text("Standortsignal wird wiederhergestellt …")
+                            "lost" -> AppLanguage.text("Standortsignal fehlt oder ist zu ungenau")
+                            "disabled" -> AppLanguage.text("Standort am Handy ist ausgeschaltet")
+                            "permission" -> AppLanguage.text("Standortberechtigung fehlt")
+                            "waiting" -> AppLanguage.text("Warte auf ein zuverlässiges GPS-Signal …")
+                            else -> AppLanguage.text("Schutzmodus starten, um den GPS-Status zu sehen")
                         }, color = when (gpsUiState) { "stable" -> Mint; "disabled", "permission", "lost" -> WarningRed; else -> Ink }, fontWeight = FontWeight.SemiBold)
                         Text(when (gpsUiState) {
-                            "stable" -> "SafeguardX erhält aktuell einen ausreichend genauen Standort."
-                            "recovering" -> "Es werden mehrere stabile Standortmeldungen abgewartet. Die Umgebungsprüfung bleibt solange pausiert."
-                            "lost" -> "Die Standortprüfung ist pausiert. Prüfe GPS und Standortberechtigung."
-                            "disabled" -> "Aktiviere den Standortdienst in den Android-Einstellungen."
-                            "permission" -> "Erlaube SafeguardX den Zugriff auf deinen Standort."
-                            "waiting" -> "SafeguardX wartet auf eine aktuelle und ausreichend genaue Position."
-                            else -> "Der GPS-Status wird angezeigt, sobald der Schutzmodus läuft."
+                            "stable" -> AppLanguage.text("SafeguardX erhält aktuell einen ausreichend genauen Standort.")
+                            "recovering" -> AppLanguage.text("Es werden mehrere stabile Standortmeldungen abgewartet. Die Umgebungsprüfung bleibt solange pausiert.")
+                            "lost" -> AppLanguage.text("Die Standortprüfung ist pausiert. Prüfe GPS und Standortberechtigung.")
+                            "disabled" -> AppLanguage.text("Aktiviere den Standortdienst in den Android-Einstellungen.")
+                            "permission" -> AppLanguage.text("Erlaube SafeguardX den Zugriff auf deinen Standort.")
+                            "waiting" -> AppLanguage.text("SafeguardX wartet auf eine aktuelle und ausreichend genaue Position.")
+                            else -> AppLanguage.text("Der GPS-Status wird angezeigt, sobald der Schutzmodus läuft.")
                         }, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                     }
                 }
@@ -935,7 +933,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     enabled = !activity.overlayPermissionGranted,
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(if (activity.overlayPermissionGranted) "Einblenden erlaubt" else "Anzeige über anderen Apps erlauben")
+                    Text(if (activity.overlayPermissionGranted) AppLanguage.text("Einblenden erlaubt") else AppLanguage.text("Anzeige über anderen Apps erlauben"))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
@@ -966,11 +964,11 @@ private fun SafeGoScreen(activity: MainActivity) {
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
-                    Text(if (locationPermissionGranted) "Standort jetzt prüfen" else "Standort erlauben")
+                    Text(if (locationPermissionGranted) AppLanguage.text("Standort jetzt prüfen") else AppLanguage.text("Standort erlauben"))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    locationStatus,
+                    AppLanguage.text(locationStatus),
                     color = if (locationStatus.startsWith("Standort gefunden")) Mint else Muted,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
@@ -1023,8 +1021,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     Text(AppLanguage.text("Impressum"))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    "Testversion: SafeguardX erkennt anhand von Kartendaten Straßen sowie eingetragene Kreuzungs- und Querungsstellen. Das ist keine Live-Verkehrsmessung und keine zuverlässige Gefahrenerkennung. GPS-Ausfall und unterbrochene Familienübertragung werden als Warnung gemeldet. Bitte immer selbst auf den Verkehr achten.",
+                Text(AppLanguage.text("Testversion: SafeguardX erkennt anhand von Kartendaten Straßen sowie eingetragene Kreuzungs- und Querungsstellen. Das ist keine Live-Verkehrsmessung und keine zuverlässige Gefahrenerkennung. GPS-Ausfall und unterbrochene Familienübertragung werden als Warnung gemeldet. Bitte immer selbst auf den Verkehr achten."),
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
                 }
