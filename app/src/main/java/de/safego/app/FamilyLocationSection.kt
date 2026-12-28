@@ -489,9 +489,18 @@ fun FamilyLocationSection(activity: MainActivity) {
                             runBackend {
                                 val response = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.getFamilyLocations(freshToken) }
                                 val array = JSONObject(response).optJSONArray("raw") ?: JSONArray()
-                                if (array.length() == 0) "Noch kein Standort freigegeben. Das Kinder-Handy muss die Standortfreigabe einschalten und eine aktuelle Standortposition liefern."
+                                if (array.length() == 0) "Keine Familienkopplung gefunden. Bitte die Verbindung zwischen Eltern- und Kinderkonto prüfen."
                                 else {
                                     val first = array.getJSONObject(0)
+                                    val locationStatus = first.optString("location_status", "unknown")
+                                    if (locationStatus != "available") {
+                                        when (locationStatus) {
+                                            "sharing_disabled" -> "Das Kinderkonto ist verbunden, aber die Standortfreigabe ist serverseitig ausgeschaltet."
+                                            "no_location" -> "Die Freigabe ist aktiv, aber SAFEGO hat noch keine GPS-Position vom Kinder-Handy erhalten."
+                                            "location_not_shared" -> "Eine Position ist gespeichert, aber nicht zur Familienfreigabe freigegeben."
+                                            else -> "Der Standortstatus konnte nicht eindeutig bestimmt werden."
+                                        }
+                                    } else {
                                     val lat = first.getDouble("latitude")
                                     val lon = first.getDouble("longitude")
                                     val updatedAt = first.optString("updated_at")
@@ -513,6 +522,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                                         activity.startActivity(map)
                                     }
                                     "Karte geöffnet. " + staleWarning
+                                    }
                                 }
                             }
                         },
