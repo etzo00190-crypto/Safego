@@ -1,6 +1,8 @@
 -- SAFEGO: return an explicit parent-side location state for the linked child.
 -- A linked parent receives either the latest shared coordinates or a safe diagnostic state.
-create or replace function public.safego_get_family_locations()
+drop function if exists public.safego_get_family_locations();
+
+create function public.safego_get_family_locations()
 returns table (
     child_user_id uuid,
     location_status text,
