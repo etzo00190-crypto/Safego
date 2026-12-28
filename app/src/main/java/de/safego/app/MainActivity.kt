@@ -342,6 +342,22 @@ private fun SafeGoScreen(activity: MainActivity) {
             activity.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         )
     }
+    val recognitionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                activity.updateProtectionMode(true)
+            }
+        } else {
+            permissionDenied = true
+        }
+    }
+
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
@@ -370,21 +386,6 @@ private fun SafeGoScreen(activity: MainActivity) {
         }
     }
 
-    val recognitionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            if (Build.VERSION.SDK_INT >= 33 &&
-                activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                activity.updateProtectionMode(true)
-            }
-        } else {
-            permissionDenied = true
-        }
-    }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Blue, secondary = Mint, background = Navy, surface = CardWhite, onPrimary = Color.White, onSecondary = Color.White, onBackground = Ink, onSurface = Ink, error = WarningRed)) {
         if (showPrivacyDialog) {
