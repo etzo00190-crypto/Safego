@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.time.Instant
 import java.time.Duration
 
@@ -31,6 +32,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var locations by remember { mutableStateOf("") }
     var parentLocationStatus by remember { mutableStateOf("Standortstatus wird geladen …") }
     var parentLocationCoordinates by remember { mutableStateOf("") }
+    val parentLocationRefreshInFlight = remember { AtomicBoolean(false) }
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     var premiumShared by remember { mutableStateOf(false) }
     var premiumPeriodEnd by remember { mutableStateOf("") }
@@ -92,6 +94,9 @@ fun FamilyLocationSection(activity: MainActivity) {
 
     fun refreshParentLocationStatus(accessToken: String) {
         if (accessToken.isBlank() || familyRole != "parent") return
+        // Prevent the 15-second refresh loop and manual refresh button from
+        // queuing duplicate network requests while one request is still running.
+        if (!parentLocationRefreshInFlight.compareAndSet(false, true)) return
         executor.execute {
             try {
                 val response = SafeGoBackend.withFreshSession(activity, accessToken) { freshToken ->
@@ -99,12 +104,13 @@ fun FamilyLocationSection(activity: MainActivity) {
                 }
                 val rows = JSONObject(response).optJSONArray("raw") ?: JSONArray()
                 val row = rows.optJSONObject(0)
+                val locationStatus = row?.optString("location_status").orEmpty()
                 val message = when {
                     row == null -> "Noch keine Familienkopplung für dieses Elternkonto gefunden."
-                    row.optString("location_status") == "sharing_disabled" -> "Kinderkonto verbunden – Standortfreigabe auf dem Kindergerät ist serverseitig ausgeschaltet."
-                    row.optString("location_status") == "no_location" -> "Standortfreigabe aktiv – SAFEGO hat noch keine GPS-Position vom Kindergerät erhalten."
-                    row.optString("location_status") == "location_not_shared" -> "GPS-Position vorhanden, aber nicht zur Familienfreigabe freigegeben."
-                    row.optString("location_status") == "available" -> {
+                    locationStatus == "sharing_disabled" -> "Kinderkonto verbunden – Standortfreigabe auf dem Kindergerät ist serverseitig ausgeschaltet."
+                    locationStatus == "no_location" -> "Standortfreigabe aktiv – SAFEGO hat noch keine GPS-Position vom Kindergerät erhalten."
+                    locationStatus == "location_not_shared" -> "GPS-Position vorhanden, aber nicht zur Familienfreigabe freigegeben."
+                    locationStatus == "available" -> {
                         val updatedAt = row.optString("updated_at")
                         val age = try { Duration.between(Instant.parse(updatedAt), Instant.now()).seconds.coerceAtLeast(0) } catch (_: Exception) { Long.MAX_VALUE }
                         when {
@@ -115,16 +121,22 @@ fun FamilyLocationSection(activity: MainActivity) {
                     }
                     else -> "Standortstatus konnte nicht eindeutig bestimmt werden."
                 }
+                val coordinates = if (locationStatus == "available") {
+                    val lat = row?.optDouble("latitude", Double.NaN) ?: Double.NaN
+                    val lon = row?.optDouble("longitude", Double.NaN) ?: Double.NaN
+                    if (lat.isFinite() && lon.isFinite()) "$lat,$lon" else ""
+                } else ""
                 activity.runOnUiThread {
                     parentLocationStatus = message
-                    parentLocationCoordinates = if (row?.optString("location_status") == "available") {
-                        val lat = row.optDouble("latitude", Double.NaN)
-                        val lon = row.optDouble("longitude", Double.NaN)
-                        if (lat.isFinite() && lon.isFinite()) "$lat,$lon" else ""
-                    } else ""
+                    parentLocationCoordinates = coordinates
                 }
             } catch (e: Exception) {
-                activity.runOnUiThread { parentLocationStatus = "Standortstatus nicht abrufbar: ${e.message ?: "Verbindungsfehler"}" }
+                activity.runOnUiThread {
+                    parentLocationStatus = "Standortstatus nicht abrufbar: ${e.message ?: "Verbindungsfehler"}"
+                    parentLocationCoordinates = ""
+                }
+            } finally {
+                parentLocationRefreshInFlight.set(false)
             }
         }
     }
