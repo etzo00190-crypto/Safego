@@ -47,7 +47,7 @@ fun AccountRegistrationSection(activity: MainActivity) {
         ) {
             Text(AppLanguage.text("SAFEGO-Konto erstellen"), color = Color(0xFF183153), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             Text(
-                "Erstelle hier dein Konto. Danach kannst du dich im Elternbereich anmelden und Familienmitglieder verbinden.",
+                AppLanguage.text("Erstelle hier dein Konto. Danach kannst du dich im Elternbereich anmelden und Familienmitglieder verbinden."),
                 color = Color(0xFF63758D),
                 style = MaterialTheme.typography.bodySmall
             )
@@ -97,10 +97,10 @@ fun AccountRegistrationSection(activity: MainActivity) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text(if (busy) "Bitte warten …" else "Konto erstellen", fontWeight = FontWeight.Bold)
+                Text(if (busy) AppLanguage.text("Bitte warten …") else AppLanguage.text("Konto erstellen"), fontWeight = FontWeight.Bold)
             }
             if (status.isNotBlank()) {
-                Text(status, color = if (status.startsWith("Konto erstellt")) Color(0xFF16A98D) else Color(0xFFE5484D), style = MaterialTheme.typography.bodySmall)
+                Text(AppLanguage.text(status), color = if (status.startsWith("Konto erstellt")) Color(0xFF16A98D) else Color(0xFFE5484D), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
