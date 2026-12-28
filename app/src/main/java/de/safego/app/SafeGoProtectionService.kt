@@ -438,10 +438,18 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val sharing = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
-            .getBoolean("family_sharing_enabled", false)
-        val visibleMessage = if (sharing) "Standortfreigabe aktiv · $message" else message
-        return builder.setContentTitle("SAFEGO").setContentText(visibleMessage)
+        val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+        val protectionEnabled = prefs.getBoolean("protection_enabled", false)
+        val sharingEnabled = prefs.getBoolean("family_sharing_enabled", false)
+        val status = when {
+            protectionEnabled && sharingEnabled -> "Schutzmodus aktiv · Standortfreigabe aktiv"
+            protectionEnabled -> "Schutzmodus aktiv"
+            sharingEnabled -> "Standortfreigabe aktiv"
+            else -> message
+        }
+        return builder.setContentTitle("SAFEGO")
+            .setContentText(status)
+            .setStyle(Notification.BigTextStyle().bigText("$status\n$message"))
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentIntent(openApp)
             .setOngoing(true)
