@@ -38,7 +38,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.android.billingclient:billing-ktx:6.2.1")
-    implementation("com.google.android.gms:play-services-ads:25.6.0")
+    implementation("com.google.android.gms:play-services-ads:24.0.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
