@@ -514,7 +514,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                 Text("Family Premium ist über das Elternteil freigeschaltet. Für dieses Kinderkonto ist kein zweites Abo nötig.", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             }
             }
-            if (token.isBlank()) {
+            if (token.isBlank() && !subscriptionOnly) {
                 Text("Ein neues SAFEGO-Konto kannst du unten auf der Startseite erstellen. Mit einem bestehenden Konto kannst du dich hier anmelden.", color = Color(0xFF63758D))
                 OutlinedTextField(
                     value = email, onValueChange = { email = it },
@@ -543,6 +543,8 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Anmelden") }
+            } else if (token.isBlank() && subscriptionOnly) {
+                Text("Bitte melde dich zuerst im Reiter Familie mit deinem SAFEGO-Konto an. Dein Anmeldestatus gilt anschließend auch hier für die Abo-Verwaltung.", color = Color(0xFF63758D))
             } else {
                 Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFF63758D))
                 if (subscriptionOnly) {
