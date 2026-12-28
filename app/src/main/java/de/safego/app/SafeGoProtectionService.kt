@@ -36,7 +36,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     private val mainHandler = Handler(Looper.getMainLooper())
     private val walkingTimeout = Runnable {
         walking = false
-        updateNotification("Keine Schritte erkannt – SAFEGO wartet")
+        updateNotification("Schutzmodus bleibt aktiv – keine Schritte erkannt")
     }
     @Volatile private var latestLocation: Location? = null
     private var locationStartedAt = 0L
