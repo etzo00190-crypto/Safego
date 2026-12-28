@@ -17,9 +17,10 @@ fun AccountRegistrationSection(activity: MainActivity) {
     var password by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var accountCreated by remember { mutableStateOf(prefs.getBoolean("account_created", false)) }
     val executor = remember { Executors.newSingleThreadExecutor() }
 
-    Card(
+    if (!accountCreated) Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White)
@@ -59,7 +60,10 @@ fun AccountRegistrationSection(activity: MainActivity) {
                     executor.execute {
                         val result = try {
                             SafeGoBackend.signUp(emailToCreate, passwordToCreate)
-                            prefs.edit().putString("family_email", emailToCreate).apply()
+                            prefs.edit()
+                                .putString("family_email", emailToCreate)
+                                .putBoolean("account_created", true)
+                                .apply()
                             "Konto erstellt. Falls eine E-Mail-Bestätigung verlangt wird, bestätige zuerst deine E-Mail. Danach kannst du dich im Elternbereich anmelden."
                         } catch (e: Exception) {
                             "Fehler: ${e.message ?: "Verbindung fehlgeschlagen"}"
@@ -67,7 +71,10 @@ fun AccountRegistrationSection(activity: MainActivity) {
                         activity.runOnUiThread {
                             status = result
                             busy = false
-                            if (result.startsWith("Konto erstellt")) password = ""
+                            if (result.startsWith("Konto erstellt")) {
+                                password = ""
+                                accountCreated = true
+                            }
                         }
                     }
                 },
