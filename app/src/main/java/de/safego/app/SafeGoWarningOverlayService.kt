@@ -90,13 +90,13 @@ class SafeGoWarningOverlayService : Service() {
             setBackgroundColor(Color.argb(238, 190, 25, 35))
         }
         val title = TextView(this).apply {
-            text = "⚠ SAFEGO – ACHTUNG!"
+            text = AppLanguage.text("⚠ SAFEGO – ACHTUNG!")
             setTextColor(Color.WHITE)
             textSize = 25f
             gravity = Gravity.CENTER
         }
         val warningText = intent?.getStringExtra("warning_message")
-            ?: "Kartierte Straße in der Nähe erkannt. Bitte aufmerksam bleiben."
+            ?: AppLanguage.text("Kartierte Straße in der Nähe erkannt. Bitte aufmerksam bleiben.")
         val message = TextView(this).apply {
             text = warningText
             setTextColor(Color.WHITE)
@@ -105,7 +105,7 @@ class SafeGoWarningOverlayService : Service() {
             setPadding(0, (8 * density).toInt(), 0, (10 * density).toInt())
         }
         val close = Button(this).apply {
-            text = "Schließen"
+            text = AppLanguage.text("Schließen")
             setOnClickListener { hideOverlay() }
         }
         panel.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
