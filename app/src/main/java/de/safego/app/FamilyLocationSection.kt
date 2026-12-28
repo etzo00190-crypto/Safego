@@ -30,6 +30,7 @@ fun FamilyLocationSection(activity: MainActivity) {
     var sharing by remember { mutableStateOf(prefs.getBoolean("family_sharing_enabled", false)) }
     var locations by remember { mutableStateOf("") }
     var parentLocationStatus by remember { mutableStateOf("Standortstatus wird geladen …") }
+    var parentLocationCoordinates by remember { mutableStateOf("") }
     var premiumStatus by remember { mutableStateOf("Noch nicht geprüft") }
     var premiumShared by remember { mutableStateOf(false) }
     var premiumPeriodEnd by remember { mutableStateOf("") }
@@ -106,7 +107,14 @@ fun FamilyLocationSection(activity: MainActivity) {
                     }
                     else -> "Standortstatus konnte nicht eindeutig bestimmt werden."
                 }
-                activity.runOnUiThread { parentLocationStatus = message }
+                activity.runOnUiThread {
+                    parentLocationStatus = message
+                    parentLocationCoordinates = if (row?.optString("location_status") == "available") {
+                        val lat = row.optDouble("latitude", Double.NaN)
+                        val lon = row.optDouble("longitude", Double.NaN)
+                        if (lat.isFinite() && lon.isFinite()) "$lat,$lon" else ""
+                    } else ""
+                }
             } catch (e: Exception) {
                 activity.runOnUiThread { parentLocationStatus = "Standortstatus nicht abrufbar: ${e.message ?: "Verbindungsfehler"}" }
             }
@@ -337,6 +345,18 @@ fun FamilyLocationSection(activity: MainActivity) {
             }
             if (familyRole == "parent" && token.isNotBlank()) {
                 Text(parentLocationStatus, color = Color(0xFF2878E8), style = MaterialTheme.typography.bodySmall)
+                if (parentLocationCoordinates.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = {
+                            val parts = parentLocationCoordinates.split(",")
+                            if (parts.size == 2) {
+                                val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${parts[0]},${parts[1]}?q=${parts[0]},${parts[1]}(SAFEGO-Kinderstandort)"))
+                                activity.startActivity(mapIntent)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Kinderstandort auf Karte öffnen") }
+                }
             }
             Text("Familien-Standort", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
