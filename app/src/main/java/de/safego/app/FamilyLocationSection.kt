@@ -353,6 +353,11 @@ fun FamilyLocationSection(activity: MainActivity) {
             }
             if (familyRole == "parent" && token.isNotBlank()) {
                 Text(parentLocationStatus, color = Color(0xFF2878E8), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = { refreshParentLocationStatus(token) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Standort jetzt aktualisieren") }
                 if (parentLocationCoordinates.isNotBlank()) {
                     OutlinedButton(
                         onClick = {
