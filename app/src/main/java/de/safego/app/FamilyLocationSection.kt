@@ -22,7 +22,7 @@ import java.time.Instant
 import java.time.Duration
 
 @Composable
-fun FamilyLocationSection(activity: MainActivity) {
+fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = false) {
     val prefs = activity.getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
     var email by remember { mutableStateOf(prefs.getString("family_email", "") ?: "") }
     var password by remember { mutableStateOf("") }
@@ -320,6 +320,7 @@ fun FamilyLocationSection(activity: MainActivity) {
         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF))
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (!subscriptionOnly) {
             Text("Wer richtet SAFEGO ein?", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Text("Wähle aus, welches Gerät du gerade einrichtest. Die Auswahl kannst du später ändern.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -446,6 +447,8 @@ fun FamilyLocationSection(activity: MainActivity) {
                     ) { Text("Kinderstandort auf Karte öffnen") }
                 }
             }
+            }
+            if (subscriptionOnly) {
             Text("Familien-Standort", color = Color(0xFF183153), style = MaterialTheme.typography.titleMedium)
             Text("Family Premium · 4,99 € / Monat oder 39,99 € / Jahr", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             Text("Ein Abo für 1 Elternteil + 1 Kind. Das Kind benötigt ein eigenes kostenloses SAFEGO-Konto, aber kein zweites Premium-Abo.", color = Color(0xFF63758D), style = MaterialTheme.typography.bodySmall)
@@ -504,6 +507,7 @@ fun FamilyLocationSection(activity: MainActivity) {
             if (premiumShared) {
                 Text("Family Premium ist über das Elternteil freigeschaltet. Für dieses Kinderkonto ist kein zweites Abo nötig.", color = Color(0xFF16A98D), style = MaterialTheme.typography.bodyMedium)
             }
+            }
             if (token.isBlank()) {
                 Text("Ein neues SAFEGO-Konto kannst du unten auf der Startseite erstellen. Mit einem bestehenden Konto kannst du dich hier anmelden.", color = Color(0xFF63758D))
                 OutlinedTextField(
@@ -535,6 +539,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                 ) { Text("Anmelden") }
             } else {
                 Text("Angemeldet als ${prefs.getString("family_email", "SAFEGO Nutzer")}", color = Color(0xFF63758D))
+                if (subscriptionOnly) {
                 OutlinedButton(
                     enabled = !busy,
                     onClick = {
@@ -566,6 +571,8 @@ fun FamilyLocationSection(activity: MainActivity) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Premium-Status prüfen") }
+                }
+                if (!subscriptionOnly) {
                 if (familyRole == "child") {
                     Button(
                         enabled = !busy,
@@ -724,6 +731,7 @@ fun FamilyLocationSection(activity: MainActivity) {
                     color = Color(0xFF2878E8),
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
             }
             Text(status, color = Color(0xFF16A98D), style = MaterialTheme.typography.bodySmall)
             Text(
