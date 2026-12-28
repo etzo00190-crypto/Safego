@@ -391,7 +391,7 @@ private fun SafeGoScreen(activity: MainActivity) {
         if (showPrivacyDialog) {
             AlertDialog(
                 onDismissRequest = { showPrivacyDialog = false },
-                title = { Text("Datenschutz – GoSafe") },
+                title = { Text("Datenschutz – SAFEGO") },
                 text = {
                     Column(
                         modifier = Modifier
@@ -404,11 +404,11 @@ private fun SafeGoScreen(activity: MainActivity) {
                             color = Ink
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("GoSafe kann je nach Nutzung Standortdaten, Kontodaten und eine freiwillig hinterlegte Notfallkontakt-Telefonnummer verarbeiten.")
+                        Text("SAFEGO kann je nach Nutzung Standortdaten, Kontodaten und eine freiwillig hinterlegte Notfallkontakt-Telefonnummer verarbeiten.")
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Standort: Die Standortfunktion kann die Position des Geräts verwenden, um die experimentelle Prüfung kartierter Straßen in der Nähe zu ermöglichen. Bei aktivierter Familienfreigabe wird der Standort an das verknüpfte Familienkonto übertragen.")
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Konto und Familie: Für die Familienfunktionen werden Anmeldedaten und Informationen zur Familienverknüpfung über den GoSafe-Backenddienst verarbeitet.")
+                        Text("Konto und Familie: Für die Familienfunktionen werden Anmeldedaten und Informationen zur Familienverknüpfung über den SAFEGO-Backenddienst verarbeitet.")
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Notfallfunktionen: Die Notfallkontakt-Nummer wird lokal auf dem Gerät gespeichert. Anrufe und SMS werden nur vorbereitet; der Nutzer bestätigt sie selbst.")
                         Spacer(modifier = Modifier.height(8.dp))
@@ -425,7 +425,7 @@ private fun SafeGoScreen(activity: MainActivity) {
         if (showImpressumDialog) {
             AlertDialog(
                 onDismissRequest = { showImpressumDialog = false },
-                title = { Text("Impressum – GoSafe") },
+                title = { Text("Impressum – SAFEGO") },
                 text = {
                     Column(
                         modifier = Modifier
@@ -560,7 +560,7 @@ private fun SafeGoScreen(activity: MainActivity) {
             AlertDialog(
                 onDismissRequest = { showSosDialog = false },
                 title = { Text("Notruf 112") },
-                text = { Text("Bei akuter Gefahr wähle 112. Du kannst deinen Notfallkontakt anrufen oder eine SMS mit deinem Standort vorbereiten. GoSafe öffnet dafür die passende App; du bestätigst Anruf oder Versand selbst.") },
+                text = { Text("Bei akuter Gefahr wähle 112. Du kannst deinen Notfallkontakt anrufen oder eine SMS mit deinem Standort vorbereiten. SAFEGO öffnet dafür die passende App; du bestätigst Anruf oder Versand selbst.") },
                 confirmButton = {
                     Column(horizontalAlignment = Alignment.End) {
                         TextButton(onClick = {
@@ -638,9 +638,9 @@ private fun SafeGoScreen(activity: MainActivity) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Image(painter = painterResource(id = R.drawable.safego_logo), contentDescription = "GoSafe Logo", modifier = Modifier.size(58.dp))
+                    Image(painter = painterResource(id = R.drawable.safego_logo), contentDescription = "SAFEGO Logo", modifier = Modifier.size(58.dp))
                     Column(modifier = Modifier.padding(start = 12.dp)) {
-                        Text("GoSafe", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                        Text("SAFEGO", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                         Text("SICHER UNTERWEGS. ZUSAMMEN.", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
                     }
                 }
@@ -654,7 +654,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 ) {
                     Icon(
                         Icons.Filled.Shield,
-                        contentDescription = "GoSafe Schutzschild",
+                        contentDescription = "SAFEGO Schutzschild",
                         tint = if (activity.protectionEnabled) Mint else Blue,
                         modifier = Modifier.size(92.dp)
                     )
@@ -679,7 +679,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                         Text(
                             when {
                                 !activity.protectionEnabled -> "Schutzmodus ausgeschaltet"
-                                activity.serviceRunning -> "GoSafe-Dienst ist aktiv"
+                                activity.serviceRunning -> "SAFEGO-Dienst ist aktiv"
                                 else -> "Schutzmodus ist nicht aktiv"
                             },
                             color = if (activity.serviceRunning) Mint else Ink,
@@ -690,15 +690,15 @@ private fun SafeGoScreen(activity: MainActivity) {
                         Text(
                             when {
                                 !activity.stepSensorAvailable -> "Dieses Gerät meldet keinen kompatiblen Schritt-Sensor."
-                                !activity.protectionEnabled -> "Aktiviere GoSafe. Die App fragt nach den nötigen Berechtigungen."
+                                !activity.protectionEnabled -> "Aktiviere SAFEGO. Die App fragt nach den nötigen Berechtigungen."
                                 !activity.serviceRunning -> "Der Schutzdienst wurde noch nicht bestätigt. Bitte warte kurz oder schalte den Schutzmodus erneut ein."
-                                else -> "Der Hintergrunddienst läuft. Die GoSafe-Mitteilung sollte in deiner Statusleiste sichtbar sein."
+                                else -> "Der Hintergrunddienst läuft. Die SAFEGO-Mitteilung sollte in deiner Statusleiste sichtbar sein."
                             },
                             color = Muted, fontSize = 13.sp, lineHeight = 19.sp
                         )
                         if (permissionDenied) {
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("GoSafe benötigt die Bewegungs- und Mitteilungsberechtigungen, damit der Hintergrundschutz zuverlässig angezeigt werden kann.", color = Color(0xFFFFB4AB), fontSize = 12.sp)
+                            Text("SAFEGO benötigt die Bewegungs- und Mitteilungsberechtigungen, damit der Hintergrundschutz zuverlässig angezeigt werden kann.", color = Color(0xFFFFB4AB), fontSize = 12.sp)
                         }
                     }
                 }
@@ -786,7 +786,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("GoSafe-Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text("SAFEGO-Sicherheitscheck", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                 Text("$readyCount/${checkItems.size} bereit", color = if (readyCount == checkItems.size) Mint else Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                             Text("Wichtige Funktionen und Berechtigungen auf einen Blick.", color = Muted, fontSize = 12.sp)
@@ -879,12 +879,12 @@ private fun SafeGoScreen(activity: MainActivity) {
                             else -> "Schutzmodus starten, um den GPS-Status zu sehen"
                         }, color = when (gpsUiState) { "stable" -> Mint; "disabled", "permission", "lost" -> WarningRed; else -> Ink }, fontWeight = FontWeight.SemiBold)
                         Text(when (gpsUiState) {
-                            "stable" -> "GoSafe erhält aktuell einen ausreichend genauen Standort."
+                            "stable" -> "SAFEGO erhält aktuell einen ausreichend genauen Standort."
                             "recovering" -> "Es werden mehrere stabile Standortmeldungen abgewartet. Die Umgebungsprüfung bleibt solange pausiert."
                             "lost" -> "Die Standortprüfung ist pausiert. Prüfe GPS und Standortberechtigung."
                             "disabled" -> "Aktiviere den Standortdienst in den Android-Einstellungen."
-                            "permission" -> "Erlaube GoSafe den Zugriff auf deinen Standort."
-                            "waiting" -> "GoSafe wartet auf eine aktuelle und ausreichend genaue Position."
+                            "permission" -> "Erlaube SAFEGO den Zugriff auf deinen Standort."
+                            "waiting" -> "SAFEGO wartet auf eine aktuelle und ausreichend genaue Position."
                             else -> "Der GPS-Status wird angezeigt, sobald der Schutzmodus läuft."
                         }, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
                     }
@@ -975,7 +975,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Testversion: GoSafe erkennt anhand von Kartendaten Straßen sowie eingetragene Kreuzungs- und Querungsstellen. Das ist keine Live-Verkehrsmessung und keine zuverlässige Gefahrenerkennung. GPS-Ausfall und unterbrochene Familienübertragung werden als Warnung gemeldet. Bitte immer selbst auf den Verkehr achten.",
+                    "Testversion: SAFEGO erkennt anhand von Kartendaten Straßen sowie eingetragene Kreuzungs- und Querungsstellen. Das ist keine Live-Verkehrsmessung und keine zuverlässige Gefahrenerkennung. GPS-Ausfall und unterbrochene Familienübertragung werden als Warnung gemeldet. Bitte immer selbst auf den Verkehr achten.",
                     color = Muted, fontSize = 11.sp, lineHeight = 16.sp
                 )
                 }
