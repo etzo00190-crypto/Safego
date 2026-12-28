@@ -26,10 +26,10 @@ class SafeGoBootReceiver : BroadcastReceiver() {
             manager.createNotificationChannel(
                 NotificationChannel(
                     channelId,
-                    "SAFEGO Neustart",
+                    AppLanguage.text("SAFEGO Neustart"),
                     NotificationManager.IMPORTANCE_DEFAULT
                 ).apply {
-                    description = "Erinnert daran, SAFEGO nach einem Neustart wieder zu öffnen."
+                    description = AppLanguage.text("Erinnert daran, SAFEGO nach einem Neustart wieder zu öffnen.")
                 }
             )
         }
@@ -45,11 +45,11 @@ class SafeGoBootReceiver : BroadcastReceiver() {
 
         val message = when {
             protectionEnabled && sharingEnabled ->
-                "Tippe hier, um SAFEGO zu öffnen und Schutzmodus sowie Familien-Standortfreigabe fortzusetzen."
+                AppLanguage.text("Tippe hier, um SAFEGO zu öffnen und Schutzmodus sowie Familien-Standortfreigabe fortzusetzen.")
             sharingEnabled ->
-                "Tippe hier, um SAFEGO zu öffnen und die aktive Familien-Standortfreigabe fortzusetzen."
+                AppLanguage.text("Tippe hier, um SAFEGO zu öffnen und die aktive Familien-Standortfreigabe fortzusetzen.")
             else ->
-                "Tippe hier, um SAFEGO zu öffnen und den Schutzmodus fortzusetzen."
+                AppLanguage.text("Tippe hier, um SAFEGO zu öffnen und den Schutzmodus fortzusetzen.")
         }
 
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
