@@ -161,6 +161,17 @@ fun FamilyLocationSection(activity: MainActivity) {
         }
     }
 
+    // Refresh the server-authoritative family role periodically. This recovers
+    // automatically if the family link is created or restored while the screen is open.
+    LaunchedEffect(token) {
+        if (token.isNotBlank()) {
+            while (true) {
+                refreshFamilyOverview(token)
+                kotlinx.coroutines.delay(30000L)
+            }
+        }
+    }
+
     LaunchedEffect(token, familyRole) {
         if (token.isNotBlank() && familyRole == "parent") {
             while (true) {
