@@ -187,13 +187,14 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
 
     var billingReady by remember { mutableStateOf(false) }
     val billingRef = remember { mutableStateOf<SafeGoBilling?>(null) }
+    val currentToken = rememberUpdatedState(token)
     val billing = remember(activity) {
         SafeGoBilling(
             context = activity,
             onPurchaseForVerification = { purchaseToken, productId ->
                 executor.execute {
                     try {
-                        val result = SafeGoBackend.withFreshSession(activity, token) { freshToken -> SafeGoBackend.verifyGooglePlayPurchase(freshToken, purchaseToken, productId) }
+                        val result = SafeGoBackend.withFreshSession(activity, currentToken.value) { freshToken -> SafeGoBackend.verifyGooglePlayPurchase(freshToken, purchaseToken, productId) }
                         val verified = result.optBoolean("verified", false)
                         val premium = result.optBoolean("premiumFamilyLocation", false)
                         val state = result.optString("subscriptionStatus", "inactive")
@@ -231,12 +232,17 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
         billing.connect { ready ->
             activity.runOnUiThread {
                 billingReady = ready
-                if (ready && token.isNotBlank()) billing.queryExistingPurchases()
             }
         }
         onDispose {
             billing.close()
             executor.shutdown()
+        }
+    }
+
+    LaunchedEffect(token, billingReady) {
+        if (token.isNotBlank() && billingReady) {
+            billing.queryExistingPurchases()
         }
     }
 
