@@ -118,20 +118,28 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             return START_NOT_STICKY
         }
 
-        startForeground(NOTIFICATION_ID, buildNotification("Schutzmodus ist aktiv"))
+        val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
+        val familySharingOnly = prefs.getBoolean("family_sharing_enabled", false) &&
+            !prefs.getBoolean("protection_enabled", false)
+        startForeground(NOTIFICATION_ID, buildNotification(
+            if (familySharingOnly) "Familien-Standortfreigabe ist aktiv" else "Schutzmodus ist aktiv"
+        ))
         val sensor = stepSensor
-        if (sensor == null) {
-            updateNotification("Kein Schritt-Sensor auf diesem Gerät")
-            stopSelf()
-            return START_NOT_STICKY
-        }
-
-        val registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
-        isRunning = registered
-        if (!registered) {
-            updateNotification("Schritterkennung konnte nicht gestartet werden")
-            stopSelf()
-            return START_NOT_STICKY
+        if (familySharingOnly) {
+            isRunning = false
+        } else {
+            if (sensor == null) {
+                updateNotification("Kein Schritt-Sensor auf diesem Gerät")
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            val registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+            isRunning = registered
+            if (!registered) {
+                updateNotification("Schritterkennung konnte nicht gestartet werden")
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
         setGpsStatus("waiting")
         locationStartedAt = System.currentTimeMillis()
