@@ -151,30 +151,29 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         startForeground(NOTIFICATION_ID, buildNotification(
             if (familySharingOnly) "Familien-Standortfreigabe ist aktiv" else "Schutzmodus ist aktiv"
         ))
+        // The foreground service itself is running even if the optional motion
+        // sensor is missing or Android refuses its registration. Do not stop
+        // location monitoring or make the whole protection mode switch off.
+        isRunning = true
         val sensor = stepSensor
         if (familySharingOnly) {
-            isRunning = false
+            // Family-location-only mode: keep the foreground service alive.
         } else if (sensor == null) {
-            // Location sharing must remain active even on devices without a
-            // compatible step sensor. Only the motion-based protection feature
-            // is unavailable; the foreground location service can still run.
-            isRunning = false
-            if (!prefs.getBoolean("family_sharing_enabled", false)) {
-                updateNotification("Kein Schritt-Sensor auf diesem Gerät")
-                stopSelf()
-                return START_NOT_STICKY
-            }
-            updateNotification("Standortfreigabe aktiv – Bewegungssensor nicht verfügbar")
+            updateNotification(
+                if (prefs.getBoolean("family_sharing_enabled", false))
+                    "Standortfreigabe aktiv – Bewegungssensor nicht verfügbar"
+                else
+                    "Schutzdienst läuft – Bewegungssensor nicht verfügbar"
+            )
         } else {
             val registered = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
-            isRunning = registered
-            if (!registered && !prefs.getBoolean("family_sharing_enabled", false)) {
-                updateNotification("Schritterkennung konnte nicht gestartet werden")
-                stopSelf()
-                return START_NOT_STICKY
-            }
             if (!registered) {
-                updateNotification("Standortfreigabe aktiv – Bewegungserkennung nicht verfügbar")
+                updateNotification(
+                    if (prefs.getBoolean("family_sharing_enabled", false))
+                        "Standortfreigabe aktiv – Bewegungserkennung nicht verfügbar"
+                    else
+                        "Schutzdienst läuft – Bewegungserkennung nicht verfügbar"
+                )
             }
         }
         setGpsStatus("waiting")
