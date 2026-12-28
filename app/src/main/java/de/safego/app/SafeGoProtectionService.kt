@@ -46,7 +46,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
         val old = prefs.getString("safety_events", "") ?: ""
         val entry = "${System.currentTimeMillis()}|${message.replace("|", " ")}"
-        val updated = (listOf(entry) + old.lines().filter { it.isNotBlank() }).take(8).joinToString("\n")
+        val updated = (listOf(entry) + old.lines().filter { it.isNotBlank() }).take(50).joinToString("\n")
         prefs.edit().putString("safety_events", updated).apply()
     }
 
