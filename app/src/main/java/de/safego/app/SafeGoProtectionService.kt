@@ -36,7 +36,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     private val mainHandler = Handler(Looper.getMainLooper())
     private val walkingTimeout = Runnable {
         walking = false
-        updateNotification("Schutzmodus bleibt aktiv – keine Schritte erkannt")
+        updateNotification(AppLanguage.text("Schutzmodus bleibt aktiv – keine Schritte erkannt"))
     }
     @Volatile private var latestLocation: Location? = null
     private var locationStartedAt = 0L
@@ -198,7 +198,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine && !coarse) {
             setGpsStatus("permission")
-            updateNotification("Standortberechtigung fehlt – bitte SafeguardX öffnen")
+            updateNotification(AppLanguage.text("Standortberechtigung fehlt – bitte SafeguardX öffnen"))
             return
         }
         try {
@@ -208,9 +208,9 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 locationManager.requestLocationUpdates(provider, 15000L, 0f, this, Looper.getMainLooper())
                 locationManager.getLastKnownLocation(provider)?.let { onLocationChanged(it) }
             }
-            if (providers.isEmpty()) { setGpsStatus("disabled"); updateNotification("Standort am Handy ist ausgeschaltet") }
+            if (providers.isEmpty()) { setGpsStatus("disabled"); updateNotification(AppLanguage.text("Standort am Handy ist ausgeschaltet")) }
         } catch (_: SecurityException) {
-            updateNotification("Standortzugriff nicht möglich")
+            updateNotification(AppLanguage.text("Standortzugriff nicht möglich"))
         }
     }
 
@@ -250,10 +250,10 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                 recoveryFixCount = 0
                 lastRecoveryFixAt = 0L
                 setGpsStatus("stable")
-                updateNotification("Standortsignal stabil – SafeguardX prüft weiter")
+                updateNotification(AppLanguage.text("Standortsignal stabil – SafeguardX prüft weiter"))
             } else {
                 setGpsStatus("recovering")
-                updateNotification("Standortsignal wird geprüft – bitte kurz warten")
+                updateNotification(AppLanguage.text("Standortsignal wird geprüft – bitte kurz warten"))
             }
         }
         if (walking && !locationWarningShown) checkNearbyRoad(location)
@@ -266,7 +266,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             recoveryFixCount = 0
             lastRecoveryFixAt = 0L
             setGpsStatus("disabled")
-            updateNotification("Standortanbieter deaktiviert – Umgebungsprüfung pausiert")
+            updateNotification(AppLanguage.text("Standortanbieter deaktiviert – Umgebungsprüfung pausiert"))
         }
     }
 
@@ -275,7 +275,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         recoveryFixCount = 0
         lastRecoveryFixAt = 0L
         setGpsStatus("waiting")
-        updateNotification("Standortanbieter verfügbar – SafeguardX wartet auf stabiles Signal")
+        updateNotification(AppLanguage.text("Standortanbieter verfügbar – SafeguardX wartet auf stabiles Signal"))
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -283,7 +283,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             walking = true
             mainHandler.removeCallbacks(walkingTimeout)
             mainHandler.postDelayed(walkingTimeout, 8000L)
-            updateNotification("Gehen erkannt – SafeguardX prüft die Umgebung")
+            updateNotification(AppLanguage.text("Gehen erkannt – SafeguardX prüft die Umgebung"))
             latestLocation?.let { checkNearbyRoad(it) }
         }
     }
@@ -323,9 +323,9 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     if (familyConnectionLost) {
                         familyConnectionLost = false
                         recordSafetyEvent("Familienverbindung wiederhergestellt")
-                        updateNotification("Familienverbindung wiederhergestellt – Standort wird übertragen")
+                        updateNotification(AppLanguage.text("Familienverbindung wiederhergestellt – Standort wird übertragen"))
                     } else {
-                        updateNotification("Standortfreigabe verbunden – Standort wird übertragen")
+                        updateNotification(AppLanguage.text("Standortfreigabe verbunden – Standort wird übertragen"))
                     }
                 } else if (getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
                         .getBoolean("family_sharing_enabled", false)) {
@@ -336,7 +336,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                     if (!familyConnectionLost) {
                         familyConnectionLost = true
                         recordSafetyEvent("WARNUNG: Familienverbindung unterbrochen")
-                        updateNotification("WARNUNG: Familienverbindung unterbrochen – Standort wird nicht übertragen")
+                        updateNotification(AppLanguage.text("WARNUNG: Familienverbindung unterbrochen – Standort wird nicht übertragen"))
                     }
                     mainHandler.removeCallbacks(familyUploadRetry)
                     mainHandler.postDelayed(familyUploadRetry, familyRetryDelay)
@@ -389,15 +389,15 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
                         if (checkTime - lastWarning > 60000L && walking && Settings.canDrawOverlays(this)) {
                             lastWarning = checkTime
                             recordSafetyEvent("Verkehrshinweis: $warning")
-                            updateNotification("Verkehrshinweis: $warning")
+                            updateNotification(AppLanguage.text("Verkehrshinweis: $warning"))
                             startService(Intent(this, SafeGoWarningOverlayService::class.java).putExtra("warning_message", warning))
                         } else if (walking) {
-                            updateNotification("Verkehrshinweis: $warning")
+                            updateNotification(AppLanguage.text("Verkehrshinweis: $warning"))
                         }
                     }
                 }
             } catch (_: Exception) {
-                updateNotification("Umgebungsprüfung gerade nicht verfügbar")
+                updateNotification(AppLanguage.text("Umgebungsprüfung gerade nicht verfügbar"))
             }
         }
     }
@@ -419,8 +419,8 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "SafeguardX Schutzmodus", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Zeigt an, dass SafeguardX im Hintergrund aktiv ist."
+            val channel = NotificationChannel(CHANNEL_ID, AppLanguage.text("SafeguardX Schutzmodus"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = AppLanguage.text("Zeigt an, dass SafeguardX im Hintergrund aktiv ist.")
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -443,9 +443,9 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
         val protectionEnabled = prefs.getBoolean("protection_enabled", false)
         val sharingEnabled = prefs.getBoolean("family_sharing_enabled", false)
         val status = when {
-            protectionEnabled && sharingEnabled -> "Schutzmodus aktiv · Standortfreigabe aktiv"
-            protectionEnabled -> "Schutzmodus aktiv"
-            sharingEnabled -> "Standortfreigabe aktiv"
+            protectionEnabled && sharingEnabled -> AppLanguage.text("Schutzmodus aktiv · Standortfreigabe aktiv")
+            protectionEnabled -> AppLanguage.text("Schutzmodus aktiv")
+            sharingEnabled -> AppLanguage.text("Standortfreigabe aktiv")
             else -> message
         }
         return builder.setContentTitle("SafeguardX")
