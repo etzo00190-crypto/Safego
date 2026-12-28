@@ -546,7 +546,7 @@ fun FamilyLocationSection(activity: MainActivity, subscriptionOnly: Boolean = fa
             } else if (token.isBlank() && subscriptionOnly) {
                 Text(AppLanguage.text("Bitte melde dich zuerst im Reiter Familie mit deinem SafeguardX-Konto an. Dein Anmeldestatus gilt anschließend auch hier für die Abo-Verwaltung."), color = Color(0xFF63758D))
             } else {
-                Text(AppLanguage.text("Angemeldet als ${prefs.getString(")family_email", "SafeguardX Nutzer")}", color = Color(0xFF63758D))
+                Text(if (AppLanguage.isEnglish) "Signed in as ${prefs.getString(\"family_email\", \"SafeguardX user\")}" else "Angemeldet als ${prefs.getString(\"family_email\", \"SafeguardX Nutzer\")}", color = Color(0xFF63758D))
                 if (subscriptionOnly) {
                 OutlinedButton(
                     enabled = !busy,
