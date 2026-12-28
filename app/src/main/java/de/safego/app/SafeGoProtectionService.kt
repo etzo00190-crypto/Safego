@@ -40,6 +40,7 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
     }
     @Volatile private var latestLocation: Location? = null
     private var locationStartedAt = 0L
+    private var lastLocationRestartAt = 0L
     private var locationWarningShown = false
     private fun recordSafetyEvent(message: String) {
         val prefs = getSharedPreferences("safego_settings", Context.MODE_PRIVATE)
@@ -78,6 +79,15 @@ class SafeGoProtectionService : Service(), SensorEventListener, LocationListener
             val familyLocationStale = location == null ||
                 now - location.time > 120000L || location.accuracy > 10000f
             val stale = preciseGpsStale
+            // If Android stops delivering callbacks while the child is in the
+            // background, re-register location providers periodically. This is
+            // especially important for family sharing when the phone is still.
+            if (sharingEnabled && familyLocationStale && now - lastLocationRestartAt >= 60000L) {
+                lastLocationRestartAt = now
+                try { locationManager.removeUpdates(this) } catch (_: Exception) { }
+                locationStartedAt = now
+                startLocationUpdates()
+            }
             if (stale && !locationWarningShown) {
                 setGpsStatus("lost")
                 locationWarningShown = true
