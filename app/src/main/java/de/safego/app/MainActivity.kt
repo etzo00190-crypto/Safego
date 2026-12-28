@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -316,7 +317,6 @@ private fun SafeGoScreen(activity: MainActivity) {
         }
     }
     var selectedTab by remember { mutableIntStateOf(0) }
-    var showPremiumPopup by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var locationStatus by remember { mutableStateOf("Noch kein Standort abgerufen.") }
     var showSosDialog by remember { mutableStateOf(false) }
@@ -578,29 +578,6 @@ private fun SafeGoScreen(activity: MainActivity) {
                 }
             )
         }
-        if (showPremiumPopup) {
-            AlertDialog(
-                onDismissRequest = { showPremiumPopup = false },
-                title = { Text("SAFEGO Family Premium") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Mehr Möglichkeiten für deine Familie – mit der erweiterten Familien-Standortfreigabe.")
-                        Text("Monatlich: 4,99 €", fontWeight = FontWeight.SemiBold)
-                        Text("Jährlich: 39,99 €", fontWeight = FontWeight.SemiBold)
-                        Text("Das Abo wird über Google Play verwaltet. Die verfügbaren Funktionen und dein Abo-Status findest du im Bereich Familie.")
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showPremiumPopup = false
-                        selectedTab = 1
-                    }) { Text("Angebot ansehen") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showPremiumPopup = false }) { Text("Später") }
-                }
-            )
-        }
         Scaffold(
             containerColor = Navy,
             bottomBar = {
@@ -629,6 +606,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                         SafeGoNavItem(1, "Familie", Icons.Filled.Group)
                         SafeGoNavItem(2, "Unterwegs", Icons.Filled.Explore)
                         SafeGoNavItem(3, "Mehr", Icons.Filled.MoreHoriz)
+                        SafeGoNavItem(4, "Abo", Icons.Filled.CreditCard)
                     }
                 }
             }
@@ -763,7 +741,7 @@ private fun SafeGoScreen(activity: MainActivity) {
                     }
                 }
 
-                if (selectedTab == 4) {
+                if (selectedTab == 3) {
                     val checkItems = listOf(
                         Triple("GPS / Standort", locationPermissionUi && gpsUiState == "stable", if (!locationPermissionUi) "Standortberechtigung fehlt" else when (gpsUiState) {
                             "stable" -> "Standortsignal stabil"
@@ -816,6 +794,9 @@ private fun SafeGoScreen(activity: MainActivity) {
 
                 if (selectedTab == 1) {
                 FamilyLocationSection(activity)
+                }
+                if (selectedTab == 4) {
+                    FamilyLocationSection(activity, subscriptionOnly = true)
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 if (selectedTab == 0) {
@@ -992,7 +973,7 @@ private fun SafeGoScreen(activity: MainActivity) {
               modifier = Modifier
                   .align(Alignment.CenterEnd)
                   .padding(top = 90.dp)
-                  .clickable { showPremiumPopup = true },
+                  .clickable { selectedTab = 4 },
               color = Color(0xFF2878E8),
               shape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp),
               shadowElevation = 8.dp
