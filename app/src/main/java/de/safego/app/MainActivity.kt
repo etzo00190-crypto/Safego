@@ -49,6 +49,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.android.gms.ads.MobileAds
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
 
 class MainActivity : ComponentActivity() {
     private var sosToneGenerator: ToneGenerator? = null
@@ -104,6 +107,9 @@ class MainActivity : ComponentActivity() {
         private set
     var serviceRunning by mutableStateOf(false)
         private set
+    var adsReady by mutableStateOf(false)
+        private set
+    private var adsInitialized = false
 
     fun refreshServiceState() {
         serviceRunning = SafeGoProtectionService.isRunning
@@ -115,6 +121,7 @@ class MainActivity : ComponentActivity() {
         stepSensorAvailable = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) != null
         overlayPermissionGranted = Settings.canDrawOverlays(this)
         protectionEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE).getBoolean("protection_enabled", false)
+        prepareAdConsent()
         setContent { SafeGoScreen(this) }
         val familySharingEnabled = getSharedPreferences("safego_settings", MODE_PRIVATE)
             .getBoolean("family_sharing_enabled", false)
@@ -122,6 +129,32 @@ class MainActivity : ComponentActivity() {
             val serviceIntent = Intent(this, SafeGoProtectionService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
             else startService(serviceIntent)
+        }
+    }
+
+
+    private fun prepareAdConsent() {
+        val consentInformation = UserMessagingPlatform.getConsentInformation(this)
+        val parameters = ConsentRequestParameters.Builder().build()
+        consentInformation.requestConsentInfoUpdate(
+            this,
+            parameters,
+            {
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) {
+                    if (consentInformation.canRequestAds()) initializeMobileAds()
+                }
+            },
+            {
+                if (consentInformation.canRequestAds()) initializeMobileAds()
+            }
+        )
+    }
+
+    private fun initializeMobileAds() {
+        if (adsInitialized) return
+        adsInitialized = true
+        MobileAds.initialize(this) {
+            runOnUiThread { adsReady = true }
         }
     }
 
@@ -598,31 +631,36 @@ private fun SafeGoScreen(activity: MainActivity) {
             containerColor = Navy,
             bottomBar = {
                 Surface(color = Color.White, shadowElevation = 10.dp) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(72.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        @Composable
-                        fun SafeGoNavItem(index: Int, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-                            val selected = selectedTab == index
-                            Column(
-                                modifier = Modifier.weight(1f).fillMaxHeight()
-                                    .clickable { selectedTab = index }
-                                    .padding(vertical = 7.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(icon, contentDescription = label, tint = if (selected) Blue else Muted, modifier = Modifier.size(23.dp))
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(label, color = if (selected) Blue else Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().height(72.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            @Composable
+                            fun SafeGoNavItem(index: Int, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+                                val selected = selectedTab == index
+                                Column(
+                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                        .clickable { selectedTab = index }
+                                        .padding(vertical = 7.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(icon, contentDescription = label, tint = if (selected) Blue else Muted, modifier = Modifier.size(23.dp))
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(label, color = if (selected) Blue else Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                }
                             }
+                            SafeGoNavItem(0, "Start", Icons.Filled.Home)
+                            SafeGoNavItem(1, "Familie", Icons.Filled.Group)
+                            SafeGoNavItem(2, "Unterwegs", Icons.Filled.Explore)
+                            SafeGoNavItem(3, "Mehr", Icons.Filled.MoreHoriz)
+                            SafeGoNavItem(4, "Abo", Icons.Filled.CreditCard)
                         }
-                        SafeGoNavItem(0, "Start", Icons.Filled.Home)
-                        SafeGoNavItem(1, "Familie", Icons.Filled.Group)
-                        SafeGoNavItem(2, "Unterwegs", Icons.Filled.Explore)
-                        SafeGoNavItem(3, "Mehr", Icons.Filled.MoreHoriz)
-                        SafeGoNavItem(4, "Abo", Icons.Filled.CreditCard)
+                        if (activity.adsReady) {
+                            AdMobBottomBanner()
+                        }
                     }
                 }
             }
